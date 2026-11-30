@@ -1,0 +1,288 @@
+[
+  {
+    "name": "gendex-corrected-generation",
+    "wait": [
+      {
+        "path": "artifacts/dro-grasp/data-status-v3.json",
+        "field": "state",
+        "value": "complete"
+      },
+      {
+        "path": "artifacts/gendexgrasp/fused-pair-check.json",
+        "field": "passed",
+        "value": true
+      }
+    ],
+    "command": [
+      ".venv-gendexgrasp/bin/python",
+      "scripts/generate_gendexgrasp_psyonic.py",
+      "--output",
+      "artifacts/gendexgrasp/generation-v2",
+      "--fused-nearest"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/gendexgrasp/generation-v2/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/gendexgrasp/generation-v2/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/gendexgrasp/generation-v2/drill/generation.json"
+      },
+      {
+        "path": "artifacts/gendexgrasp/generation-v2/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/gendexgrasp/generation-v2/scissors/generation.json"
+      }
+    ]
+  },
+  {
+    "name": "dro-real-data-smoke",
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/train_dro_ability.py",
+      "--smoke",
+      "--output",
+      "artifacts/dro-grasp/training-smoke-real"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dro-grasp/training-smoke-real/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "gendex-corrected-physics",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GenDexGrasp",
+      "--generation",
+      "artifacts/gendexgrasp/generation-v2",
+      "--output",
+      "artifacts/gendexgrasp/benchmark-v2",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/gendexgrasp/benchmark-v2/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "gendex-corrected-analysis",
+    "command": [
+      ".venv-gendexgrasp/bin/python",
+      "scripts/summarize_gendexgrasp_results.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/gendexgrasp/benchmark-v2/protocol-audit.json"
+      }
+    ]
+  },
+  {
+    "name": "gendex-contact-fit-figure",
+    "command": [
+      ".venv-gendexgrasp/bin/python",
+      "scripts/plot_gendexgrasp_fits.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/gendexgrasp/benchmark-v2/contact-fit-gallery.png"
+      }
+    ]
+  },
+  {
+    "name": "graspit-physics",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GraspIt",
+      "--generation",
+      "artifacts/graspit/generation-v3",
+      "--output",
+      "artifacts/graspit/benchmark-v1",
+      "--trials",
+      "32"
+    ],
+    "wait": [
+      {
+        "path": "artifacts/graspit/generation-v3/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/graspit/generation-v3/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/graspit/generation-v3/drill/generation.json"
+      },
+      {
+        "path": "artifacts/graspit/generation-v3/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/graspit/generation-v3/scissors/generation.json"
+      }
+    ],
+    "complete": [
+      {
+        "path": "artifacts/graspit/benchmark-v1/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "dexzero-native-policy",
+    "command": [
+      "python3",
+      "scripts/run_dexzero_benchmark.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dexgrasp-zero/benchmark-v1/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ],
+    "wait": [
+      {
+        "path": "artifacts/dexgrasp-zero/commanded-ik-check/arm-control-check.json",
+        "field": "passed",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "dro-all-validation-smoke",
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/train_dro_ability.py",
+      "--smoke",
+      "--output",
+      "artifacts/dro-grasp/training-smoke-all-validation"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dro-grasp/training-smoke-all-validation/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "dro-training",
+    "wait": [
+      {
+        "path": "artifacts/dro-grasp/labels-ready.json"
+      }
+    ],
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/train_dro_ability.py",
+      "--output",
+      "artifacts/dro-grasp/training-v1"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dro-grasp/training-v1/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "dro-generation",
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/generate_dro_psyonic.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dro-grasp/generation-v1/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/dro-grasp/generation-v1/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/dro-grasp/generation-v1/drill/generation.json"
+      },
+      {
+        "path": "artifacts/dro-grasp/generation-v1/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/dro-grasp/generation-v1/scissors/generation.json"
+      }
+    ]
+  },
+  {
+    "name": "dro-physics",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DRO-Grasp",
+      "--generation",
+      "artifacts/dro-grasp/generation-v1",
+      "--output",
+      "artifacts/dro-grasp/benchmark-v1",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/dro-grasp/benchmark-v1/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "comparison-report",
+    "command": [
+      "python3",
+      "scripts/summarize_grasp_comparison.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/comparison-v1/comparison.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "comparison-figure",
+    "command": [
+      ".venv-gendexgrasp/bin/python",
+      "scripts/plot_grasp_comparison.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/comparison-v1/comparison.png"
+      }
+    ]
+  },
+  {
+    "name": "archive",
+    "command": [
+      "python3",
+      "scripts/archive_grasp_comparison.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/comparison-v1/source-archive/manifest.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  }
+]

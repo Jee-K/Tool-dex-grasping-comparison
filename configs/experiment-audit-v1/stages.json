@@ -1,0 +1,549 @@
+[
+  {
+    "name": "material-physics-dexgraspnet",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/closure-ablation/comparison.json"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DexGraspNet",
+      "--generation",
+      "artifacts/dexgraspnet/generation-v2",
+      "--output",
+      "artifacts/experiment-audit-v1/material-corrected/dexgraspnet",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/material-corrected/dexgraspnet/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "material-physics-gendexgrasp",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/closure-ablation/comparison.json"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GenDexGrasp",
+      "--generation",
+      "artifacts/gendexgrasp/generation-v2",
+      "--output",
+      "artifacts/experiment-audit-v1/material-corrected/gendexgrasp",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/material-corrected/gendexgrasp/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "material-physics-graspit",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/closure-ablation/comparison.json"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GraspIt",
+      "--generation",
+      "artifacts/graspit/generation-v3",
+      "--output",
+      "artifacts/experiment-audit-v1/material-corrected/graspit",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/material-corrected/graspit/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "material-physics-dro-grasp",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/closure-ablation/comparison.json"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DRO-Grasp",
+      "--generation",
+      "artifacts/dro-grasp/generation-v1",
+      "--output",
+      "artifacts/experiment-audit-v1/material-corrected/dro-grasp",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/material-corrected/dro-grasp/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "material-physics-native",
+    "command": [
+      "python3",
+      "scripts/run_dexzero_benchmark.py",
+      "--output",
+      "artifacts/experiment-audit-v1/material-corrected/dexgrasp-zero"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/material-corrected/dexgrasp-zero/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "gendex-convergence-hammer",
+    "command": [
+      ".venv-gendexgrasp/bin/python",
+      "scripts/generate_gendexgrasp_psyonic.py",
+      "--output",
+      "artifacts/experiment-audit-v1/gendex-convergence-hammer",
+      "--object",
+      "hammer",
+      "--iterations",
+      "300",
+      "--fused-nearest"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/gendex-convergence-hammer/hammer/generation.json"
+      }
+    ]
+  },
+  {
+    "name": "dgn-pad64-generation",
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/generate_dexgraspnet_psyonic.py",
+      "--object",
+      "all",
+      "--batch-size",
+      "64",
+      "--iterations",
+      "6000",
+      "--samples",
+      "2000",
+      "--tactile-contacts-only",
+      "--output",
+      "artifacts/experiment-audit-v1/dexgraspnet-pad64"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64/drill/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64/scissors/generation.json"
+      }
+    ],
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/union-sign-check.json",
+        "field": "passed",
+        "value": true
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/contact-surface-check.json",
+        "field": "passed",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "dgn-pad64-physics",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DexGraspNet",
+      "--generation",
+      "artifacts/experiment-audit-v1/dexgraspnet-pad64",
+      "--output",
+      "artifacts/experiment-audit-v1/dexgraspnet-pad64-physics",
+      "--trials",
+      "64"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-pad64-physics/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-dexgraspnet",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DexGraspNet",
+      "--generation",
+      "artifacts/dexgraspnet/generation-v2",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/dexgraspnet",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/dexgraspnet/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ],
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/followup-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-gendexgrasp",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GenDexGrasp",
+      "--generation",
+      "artifacts/gendexgrasp/generation-v2",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/gendexgrasp",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/gendexgrasp/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-graspit",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GraspIt",
+      "--generation",
+      "artifacts/graspit/generation-v3",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/graspit",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/graspit/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "manual-hammer-capability-control",
+    "command": [
+      "python3",
+      "scripts/run_manual_hammer_control.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/manual-control-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-dro-grasp",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DRO-Grasp",
+      "--generation",
+      "artifacts/dro-grasp/generation-v1",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/dro-grasp",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/dro-grasp/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "matched-dgn-synthesis",
+    "command": [
+      ".venv-dexgraspnet/bin/python",
+      "scripts/generate_dexgraspnet_psyonic.py",
+      "--object",
+      "all",
+      "--batch-size",
+      "32",
+      "--iterations",
+      "6000",
+      "--samples",
+      "2000",
+      "--output",
+      "artifacts/experiment-audit-v1/dexgraspnet-matched32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-matched32/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-matched32/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-matched32/drill/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-matched32/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/dexgraspnet-matched32/scissors/generation.json"
+      }
+    ]
+  },
+  {
+    "name": "priority-hammer-physics",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/hammer/generation.json"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/evaluate_early_hammer_results.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/early-hammer-results.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-dexgraspnet-matched32",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "DexGraspNet",
+      "--generation",
+      "artifacts/experiment-audit-v1/dexgraspnet-matched32",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/dexgraspnet-matched32",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/dexgraspnet-matched32/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-graspit-auto32-mu08-60cpu",
+    "command": [
+      "python3",
+      "scripts/run_dexgraspnet_benchmark.py",
+      "--method",
+      "GraspIt",
+      "--generation",
+      "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu",
+      "--output",
+      "artifacts/experiment-audit-v1/final-corrected/graspit-auto32-mu08-60cpu",
+      "--trials",
+      "32"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-corrected/graspit-auto32-mu08-60cpu/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ],
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/drill/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto32-mu08-60cpu/scissors/generation.json"
+      }
+    ]
+  },
+  {
+    "name": "pose-aware-pickup-reevaluation",
+    "command": [
+      "python3",
+      "scripts/rerun_pose_aware_pickups.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/pose-aware-pickup-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "final-robustness",
+    "command": [
+      "python3",
+      "scripts/evaluate_final_audit_robustness.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/final-robustness-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "direct-teacher-adaptation",
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/direct-general8/status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ],
+    "command": [
+      "python3",
+      "scripts/run_direct_teacher_adaptation.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/direct-adaptation-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "firm-controller-ablation",
+    "command": [
+      "python3",
+      "scripts/evaluate_full_range_audit.py",
+      "--limited-range"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/limitedrange-firm-evaluation-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "fullrange-ablation",
+    "command": [
+      "python3",
+      "scripts/evaluate_full_range_audit.py"
+    ],
+    "wait": [
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/hammer/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/screwdriver/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/drill/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/clamp/generation.json"
+      },
+      {
+        "path": "artifacts/experiment-audit-v1/graspit-auto-fullrange32-mu08-60cpu/scissors/generation.json"
+      }
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/fullrange-firm-evaluation-status.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  },
+  {
+    "name": "finish-audit",
+    "command": [
+      "python3",
+      "scripts/finish_experiment_audit.py"
+    ],
+    "complete": [
+      {
+        "path": "artifacts/experiment-audit-v1/completion.json",
+        "field": "state",
+        "value": "complete"
+      }
+    ]
+  }
+]

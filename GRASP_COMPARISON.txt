@@ -1,0 +1,132 @@
+Completed five-method comparison2026-11-08
+UR5e + right-large PSYONIC; hammer,screwdriver,drill,large clamp,scissors.
+32 outputs/episodes per tool; all rejections count.
+                     Initialized air holds    Actual table pickups
+DexGraspNet                     8/160                  0/160
+GenDexGrasp corrected v2        17/160                  0/160
+D(R,O) Ability small-data pilot  0/160                  0/160
+GraspIt!                       47/160                  0/160
+DexGrasp-Zero native transfer   separate group         0/160
+Air holds start already grasped; they are not acquisitions or loaded tool use.
+GraspIt held47, including36 with palm contact>=80% of hold. Contact spread is
+not proof of force closure/load resistance. Table clearance remains a major
+pickup bottleneck (153/160 GraspIt candidates intersect the resting table).
+GenDex physical holds are distinct from requested contact-map matches: strict
+feasible matched holds0/160. Historical reversed-initialization v1 is excluded.
+DRO:100 encoder-pretrain +200 main epochs,19 non-tool training grasps from6
+objects,28 held-out grasps from3 objects. No tool labels;0skipped updates.
+Best epoch189, held-out prior distance MAE.0180869m (baseline.680347m).
+Constrained reconstructed tools fail mostly penetration (135/160); retained
+training data are far below published dataset scale. Do not generalize the
+pilot score to full DRO capability. All5 generations used the audited best.pt.
+Native policy: frozen released Ability (seen-hand) actor, all160 initialized;
+UR5e/coupling/PhysX transfer with documented control/initialization differences.
+A defective measured-target IK diagnostic was preserved and excluded; final
+commanded-joint IK passed live actuator checks before full native evaluation.
+All45 method/tool/protocol cases audited;96 old baseline file hashes unchanged.
+Suite and training/evaluation processes have completed; no viewer is running.
+Results: artifacts/comparison-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,comparison.pdf,dro-training.png,protocol-audit.json,
+adaptation-audit.json,contact-patterns.json and source-archive/manifest.json.
+Guide: GRASP_COMPARISON.txt. Replay (manual):
+  ./view-grasp-comparison.sh --method GraspIt --object hammer
+  http://127.0.0.1:8088
+All five methods and rejected trials can be selected. Viewer uses recorded
+physics, not animation from optimized poses. Cameras do not affect the methods.
+
+Five-method UR5e + right-large PSYONIC comparison
+
+Run/status/report:
+  ./run-grasp-comparison.sh
+  cat artifacts/comparison-v1/status.json
+  cat artifacts/comparison-v1/RESULTS.txt
+  ./view-grasp-comparison.sh --method GraspIt --object hammer
+The viewer serves recorded physical trajectories at http://127.0.0.1:8088.
+Start it manually on the EC2 desktop or forward port8088 through SSH. Camera
+controls affect viewing only. No policy consumes images in this comparison.
+The suite resumes completed stages and rejects duplicate simultaneous runs.
+
+Shared environment: the original five rigid tool meshes (hammer, screwdriver,
+drill, large clamp, scissors), original scale, same nominal masses/friction,
+table/UR5e/manufacturer Ability collision geometry, six actual motor controls,
+software PIP coupling, conservative1.4rad flexion cap, seed81 reset poses.
+Each generator produces32 selected outputs/tool. Every geometry, hand,
+IK and path rejection remains in that32-output denominator.
+
+Two separate tests for the four grasp generators:
+  1. Initialize the final grasp15cm above the table, gravity always on,
+     uniform0.12rad flexion preload,2s settling then10s retention.
+  2. Execute a real collision-checked table approach, closure,12cm lift,
+     and10s retention. An initialized air hold is not a table pickup.
+Retention additionally requires contact, low slip and a stable final second;
+the JSON records contain each condition and failure reason.
+
+DexGraspNet: official table-branch energy/annealing, actual coupled Ability FK,
+contact/collision adaptation;32 starts/tool,6000 updates,2000 object samples.
+No network training. Preserved baseline: generation-v2 / benchmark-v1.
+
+GenDexGrasp: frozen released SqrtFullRobots CVAE predicts32 maps/tool.
+Each map uses32 particles and100 Adam updates. Ability FK/bounds/coupling,
+normal penetration and real self-collision checks constrain selected poses.
+Final generation-v2 / benchmark-v2 correct the initial tactile direction to+Y.
+Historical v1 had the reversed direction and is preserved as diagnostic data.
+Requested-map fit and physical retention are reported separately. Operational
+map criterion MAE<=.10,F1>=.5,nonempty target is ours, not a published threshold;
+continuous residuals and threshold sensitivity accompany it. Failed local fits
+are not proofs that the hand can never realize those contacts. Ability was
+absent from the released model's five training hands; some tool families were
+present in its object training data.
+
+GraspIt!: official qt5 SimAnnPlanner with CONTACT_ENERGY, six-dimensional
+identity eigengrasp coordinates for the coupled motors.32 independent searches
+of6000 steps/tool; rank by best legal search energy. Ferrari-Canny epsilon L1
+under GraspIt's material defaults is only an additional diagnostic, not the
+ranking metric. Fixed RNG is set AFTER stock resetPlanner's wall-clock seed.
+Independent repeats and32 FK checks passed. Isolated restart processes save
+the planner output before optional legacy wrench-quality evaluation; any
+quality-only crash is recorded without discarding a completed search.
+Final generation-v3 / benchmark-v1. No neural training.
+
+D(R,O) Grasp: released network architecture, Ability encoder pretraining and
+new-hand training. All five evaluated tool families excluded from the labels.
+Twelve original-scale general YCB objects are split before label generation;
+tuna can,banana,foam brick are held-out validation objects. DexGraspNet teacher
+labels enter training only after passing the common10s physical hold test.
+Pool v2/v3 has19 training examples from6 objects and28 validation examples
+from3 objects. This is a SMALL-DATA ADAPTATION PILOT, not a reproduction at
+the published dataset scale; the resulting score cannot establish the full
+method's capability. Failed label-generation attempts are retained.
+100 encoder-pretrain epochs x32 updates (batch8),200 main epochs x8 updates
+(batch4, sampled with replacement), Adam1e-4; best checkpoint selected
+only by fixed-seed prior distance error on held-out general objects. Smoke
+weights are prohibited from benchmark inference. Inference uses32 latent
+samples, released multilateration/per-link SE3, then64 constrained damped
+Gauss-Newton reconstruction steps through actual Ability FK. This solver
+adapts the released hand reconstruction; it is not unchanged stock hand IK.
+Data/checkpoints: artifacts/dro-grasp/training-v1.
+Grasps/evaluation: artifacts/dro-grasp/generation-v1 / benchmark-v1.
+
+DexGrasp-Zero: separately reported native feedback-policy transfer. Frozen
+released Ability actor,184 ground-truth state/mesh/contact inputs,16 outputs.
+Ability is a SEEN training hand. Wrist residuals are realized through UR5e
+kinematics; ten simulated finger targets project to six coupled motor targets.
+Resolved-rate IK integrates in commanded joint coordinates so PD gravity offsets
+are preserved. The live commanded-ik-check passed; the earlier defective
+measured-target adapter run is preserved as diagnostic data and excluded.
+Near-object initialization follows the source hand initializer; all failures
+count.12s grasping,3s latched12cm lift guidance,10s hold, actor remains active.
+PhysX runs at1/240s and commands60Hz, whereas the source uses RaiSim/100Hz.
+The arm, coupling, initial conditions and lift guidance are transfer changes;
+this is not an original-paper benchmark reproduction. No fine-tuning.
+Full evaluation: artifacts/dexgrasp-zero/benchmark-v1.
+
+Fairness/provenance: configs/comparison-v1/protocol.json fixes budgets/ranking.
+Generation budgets differ across methods and are explicitly recorded. Four
+generators share execution; the native controller belongs to its own group.
+No method is ranked by its best-looking replay. comparison.csv/JSON contain
+all tools; protocol-audit.json verifies common assets, seeds, success metrics,
+robot and unchanged core source hashes. Preserved historical baseline hashes
+are checked. source-archive/manifest.json records exact adapters, revisions,
+package versions and hashes. Raw NPZ/JSON trajectories remain under each run.
+Rigid-tool retention/pickup is the measured task; powered actuation, workpiece
+contact, useful tool poses and hardware validation are not tested here.

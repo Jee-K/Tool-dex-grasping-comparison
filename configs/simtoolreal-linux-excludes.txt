@@ -1,0 +1,2 @@
+# Isaac Sim 5.1's published core metadata lists this Windows-only package on Linux.
+pywin32

@@ -1,0 +1,72 @@
+Secure grasp and overnight training: 2026-11-04
+
+Current evidence
+- Fresh original-policy baseline, seed805: 75/128 pickups, 0/128 secure wraps;
+  30 remained lifted after two 2N push + 0.03Nm twist pulses.
+- A contact-triggered diagnostic attained a 14-second thumb + index + middle +
+  ring + palm hold. This is a scripted diagnostic, not a learned-policy score.
+- Static geometry candidates physically validated under gravity: 18/96 stable
+  wraps, including 7/96 with all four fingers. The hammer started airborne in
+  these capability tests; these are not tabletop pickup successes.
+- The initial reactive-policy training gained additional-finger contacts.
+  Reliable full tabletop-to-four-finger transfer has not yet been demonstrated.
+
+The overnight task
+The original frozen neural policy performs pickup. A new 56-observation neural
+controller learns wrist corrections and six independent hand corrections.
+An explicit contact reflex preserves a newly acquired wrap and gently closes
+unloaded fingers. This component is a programmed stabilizer, not learned motion.
+The reward strongly favors all four fingers plus thumb and palm, goal alignment,
+retention, and force limits. The minimum wrap score requires thumb + >=3 fingers
++ palm for >=1s; the all-four score is reported separately.
+
+Curriculum data: 64 physically achieved pickup states + 18 stable geometry
+initialized wrap states. Training begins holding the hammer. This helps learn
+retention and correction; it does not prove pickup-to-regrasp transitions.
+Automatic evaluations afterward start with the arm raised and hammer on the
+flat table, with the original randomized XY, yaw and goals. They include
+push/twist tests and slip measurements. No fixtures, attachments or cameras.
+
+Start ONCE from the project directory (all short experiments have been stopped):
+  nohup ./train-secure-overnight.sh --iterations 10000 >> artifacts/secure-overnight.log 2>&1 &
+  echo $! > artifacts/secure-overnight.pid
+
+10,000 additional PPO updates, 128 environments, 32 rollout steps/update:
+40.96 million simulated environment transitions. Expect several hours, roughly
+6-9 hours from the short single-GPU pilot; actual duration can differ.
+Checkpoints are atomic and saved every 50 updates. The supervisor retries Kit
+startup failures and can resume interrupted training from the latest checkpoint.
+Only one supervisor can use its output directory at a time.
+
+Monitor:
+  tail -f artifacts/secure-overnight.log
+  cat artifacts/secure-grasp/overnight-v1/supervisor-status.json
+Detailed PPO logs: artifacts/secure-grasp/overnight-v1/train-attempt-*.log
+Look for Episode/all_four_secure_rate as well as Episode/secure_rate. Those are
+training-curriculum rates, not full tabletop performance.
+
+Morning results:
+  cat artifacts/secure-grasp/overnight-v1/overnight-summary.json
+It summarizes full tabletop evaluations on seeds805 and906, including secure
+holds, all-four holds and disturbance retention. Model:
+  artifacts/secure-grasp/overnight-v1/final.pt
+If interrupted, rerun the SAME overnight command to resume. Change --output to
+start a different experiment. Do not change iterations/settings with the same
+output directory. Failed attempts retain logs and checkpoints.
+
+Stopping the supervisor with SIGTERM also stops its own training child group.
+The existing best pickup policy remains:
+  artifacts/tabletop-grasp/v5-reference-prior/final.pt
+
+Replay the secure scripted diagnostic (not a policy result):
+  ./view-native-grasp.sh --base artifacts/secure-grasp --port 8084
+Open http://127.0.0.1:8084 and play the measured recording. The display includes
+per-finger and palm hammer-contact forces. Inspection image:
+  artifacts/secure-grasp/diagnostic-secure-wrap.png
+
+Known limitations
+The training-state set is small and biased toward prior pickup successes.
+Longer training may improve curriculum retention without improving full-chain
+regrasp; use the full tabletop reports to decide. Finger gaiting and the pinky
+contact transition remain the main risks. This is still one-hammer simulation,
+not generalized tool use or calibrated hardware control.

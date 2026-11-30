@@ -1,0 +1,3 @@
+# Direct overlay packages; .pth reuses the existing locked Isaac Lab runtime.
+coacd==1.0.14
+numpy==2.5.4

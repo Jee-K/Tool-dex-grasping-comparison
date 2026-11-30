@@ -1,0 +1,77 @@
+DexGraspNet / UR5e / right-large PSYONIC five-tool benchmark
+
+Completed baseline results:
+  artifacts/dexgraspnet/benchmark-v1/RESULTS.txt
+  artifacts/dexgraspnet/benchmark-v1/summary.csv
+  ./view-dexgraspnet.sh
+  Viewer: http://127.0.0.1:8086 (Object/Protocol/Trial selectors)
+
+This evaluates grasp synthesis, not a pretrained pickup neural policy. The
+official PKU-EPIC/DexGraspNet table branch supplies unmodified cal_energy and
+Annealing source files (commit2880336dd8a6d096bef7157b06d24746d53fa36d).
+The adapter supplies the manufacturer's six independent hand coordinates,
+coupled PIPs, native joint limits, contact candidates and collision meshes.
+There is no functional handle-region reward, full-hand rule or learned actor.
+
+Environment: .venv-dexgraspnet shares the installed Isaac runtime packages through
+a .pth file, with CoACD installed only in the overlay. It does not change the
+locked Isaac Lab environment. Warp BVH closest-triangle queries with PyTorch
+distance/normal gradients replace the legacy TorchSDF extension. Adapter tests
+check analytic distances, finite-difference gradients and every link's coupled
+FK against MuJoCo. MuJoCo is used for geometry queries; PhysX runs the dynamics.
+
+Tools at original mesh dimensions:
+  hammer, long screwdriver: installed SimToolReal/DexToolBench assets.
+  drill, large clamp, scissors: official Isaac6.2 YCB Axis_Aligned USD assets.
+  Scissors/clamp are rigid models; opening/closing or operating tools is not tested.
+  Nominal masses:0.2,0.1,0.8,0.2,0.1kg respectively; friction0.8. These masses,
+  inertias and hand dynamics are benchmark assumptions, not hardware calibration.
+  Native YCB meshes use up to16 CoACD convex pieces. Approximation errors can
+  affect narrow cavities. Source URLs and hashes are in assets/manifest.json.
+
+Generation:32 random starts per tool, balanced general/downward initializations,
+6000 stock annealing updates,2000 surface samples, four selected contacts,
+default upstream energy weights. The lowest-energy iterate per start is retained.
+The adapter enforces achievable joint coordinates through clipped FK. Table
+penetration is penalized by the upstream tabletop energy. Physics trials reject
+deeply intersecting candidates and table violations rather than counting energy
+as a grasp success. No neural-network training is required for this baseline.
+
+Each tool is evaluated with32 selected grasps in two separately reported protocols:
+  Static: initialize the robot/tool at the optimized grasp in the air;2s settle,
+          then10s retention. This tests final-grasp feasibility, not acquisition.
+  Pickup: table reset -> collision-checked arm transit -> approach/closure ->
+          12cm lift ->10s hold. Object pose is provided from simulator state.
+          Infeasible geometry, IK and approach planning count as failures in the
+          all-selected denominator; conditional planned-trial rates are explicit.
+Closure adds the same0.12rad flexion preload to all tools, within native limits.
+Hand contacts and gravity act normally; no attachment, object guidance force,
+or within-trial state teleport is used. Success requires >=8cm rise, table
+clearance, sustained contact, <=1cm/15deg slip and a stable final second.
+Contact fractions for thumb/index/middle/ring/pinky/palm are saved separately.
+Passing a generic stability test does not establish a functional tool-use grasp.
+
+Progress/results:
+  tail -f artifacts/dexgraspnet/generation-v2.log
+  cat artifacts/dexgraspnet/benchmark-v1/status.json
+  cat artifacts/dexgraspnet/benchmark-v1/summary.json
+  tail -f artifacts/dexgraspnet/benchmark-v1.log
+
+Reproduce generation:
+  .venv-dexgraspnet/bin/python scripts/generate_dexgraspnet_psyonic.py \
+    --object all --batch-size 32 --iterations 6000 --samples 2000 \
+    --output artifacts/dexgraspnet/generation-v2
+Run/resume physical tests (completed evaluations are reused):
+  python3 scripts/run_dexgraspnet_benchmark.py \
+    --generation artifacts/dexgraspnet/generation-v2 \
+    --output artifacts/dexgraspnet/benchmark-v1 --trials 32
+
+Source: https://github.com/PKU-EPIC/DexGraspNet/tree/table
+The official repository/data license is CC BY-NC4.0. Keep original source and
+asset attribution with results. See generation.json for upstream source hashes.
+
+Joint-limit clarification (shared comparisons,2026-11-08): synthesis and the
+existing execution environment cap five motor flexions at1.4rad. These are
+conservative operational limits inside the XML bounds (finger MCP1.74rad,
+thumb MCP1.91rad, CMC[-2.09,0]), not the full manufacturer flexion range.
+Original result artifacts are preserved unchanged. See the comparison ledger.

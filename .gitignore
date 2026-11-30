@@ -1,0 +1,8 @@
+vendor/
+*.log
+__pycache__/
+.venv/
+.venv-dexgraspnet/
+.venv-gendexgrasp/
+runs/
+artifacts/

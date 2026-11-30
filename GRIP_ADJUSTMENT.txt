@@ -1,0 +1,79 @@
+Hammer grasp-adjustment prototype (2026-11-07)
+
+Current extensive run: artifacts/grip-adjustment/extensive-v1.
+Adjustment is now30 seconds. It continues the pilot checkpoint with128 parallel
+environments,1000 updates per chunk, up to six chunks per level. It first trains
+pickup/adjustment/load resistance, then advances through15/30/45/60/75/90deg
+only after the existing evaluation gates pass. No residual reset is performed.
+  cat artifacts/grip-adjustment/extensive-v1/status.json
+  cat artifacts/grip-adjustment/extensive-v1/results.json
+  tail -f artifacts/grip-adjustment/extensive-v1/angle-00/chunk-00/attempt-1.log
+
+The completed20s pilot below is historical; its evaluation had8/64 full15deg
+sequences, with8/46 actual pickups passing the load test. This has not yet
+established a wrapped grasp or reliable load resistance.
+
+Robot and object remain UR5e + right-large PSYONIC + the same claw hammer.
+Sequence: actual pickup -> grasp adjustment -> withstand loads -> upright.
+The earlier retention curriculum/checkpoints are preserved; that curriculum
+stopped without passing the full-upright gate. Its final batch had26/128 full
+sequences. This prototype adds control freedom and changes the task objective.
+
+1. Pickup uses the frozen original pickup policy, with physical recovery/retries
+   within45s. Training and evaluation start with the hammer on the table.
+2. Adjustment has30s (20s in the historical pilot). Wrist and hand velocity commands are allowed. The wrist
+   target can move within6cm/45deg of its pickup pose at up to3cm/s and0.4rad/s.
+   Finger target speed is bounded at0.5rad/s, rather than a +/-0.035rad offset
+   around the original pinch. There is no in-hand translation/rotation penalty
+   during this phase. The tool must remain clear of the table, avoid a1s contact
+   gap, and be quiet/supported for the final2s. A stage pass alone does not prove
+   a new grasp was learned: the preserved initial grasp can also pass.
+3. Capture a new relative tool/wrist pose and actual finger targets. Hold arm
+   targets fixed for a10s load test; fingers retain adaptive control at up to
+   0.1rad/s. World-frame horizontal forces rotate with a4s period, with an
+   additional downward force and varying torque. The initial test uses1N
+   horizontal,0.5N downward and torque components up to0.02Nm, ramped over2s.
+   Applied forces never lift the tool. These are disturbance tests, not impacts
+   or proof of suitability for real hammering. Slip limits are1cm/15deg relative
+   to the new grasp reference, with >=90% contact and a stable final second.
+4. Only after the load test passes, rotate toward upright at up to10deg/s.
+   Allow60s to reach the goal; verify that the tool remains near the target
+   pose with stable retention for5s. The pilot starts with a15deg curriculum
+   target. Full90deg upright is supported but not the pilot's target.
+
+The policy is still camera independent, without digit-count rewards, grasp
+attachments, object teleports, or an object-specific finger-closing script.
+Adding the adjustment phase enables regrasping; it does not by itself teach a
+power grasp. Task loads provide a reason to improve grip, but an adequate pinch
+can still satisfy this objective. More task demands or grasp examples may be
+needed to obtain useful wrapped grasps reliably.
+
+Baseline diagnostic (no learned adjustment):
+  32 trials:23 actual pickups,18 reached the end of adjustment,3 passed the
+  load test and subsequent15deg turn plus verification. The held targets were
+  deliberately preserved; this is an environment check, not a learned regrasp.
+  Compare matched seeds/environment counts before claiming a learning gain.
+  artifacts/grip-adjustment/baseline-v1/evaluation.json
+  tail -f artifacts/grip-adjustment-baseline-v1.log
+
+Learning pilot:100 PPO updates in64 parallel environments, followed by fresh
+tabletop evaluation. Trainable residual features/normalization are initialized
+fresh; original pickup weights are preserved. New hand actions are velocities,
+so old post-pickup residual weights are not reused as a velocity controller.
+The pilot is deliberately bounded while the new formulation is being checked.
+  cat artifacts/grip-adjustment/pilot-v2/status.json
+  cat artifacts/grip-adjustment/pilot-v2/results.json
+  tail -f artifacts/grip-adjustment/pilot-v2/angle-15/chunk-00/attempt-1.log
+
+Reproduce/resume this pilot with automatic worker retries:
+  python3 scripts/run_grip_curriculum.py --task grasp-adjustment \
+    --checkpoint artifacts/grip-retention/curriculum-v2/angle-75/chunk-03/final.pt \
+    --states artifacts/grip-retention/baseline-preserve/pickup-states.npz \
+    --output artifacts/grip-adjustment/pilot-v2 --num-envs 64 \
+    --adjust-seconds 20 \
+    --angles 15 --chunks-per-level 1 --chunk-updates 100 \
+    --load-force 1 --load-torque 0.02
+
+Recordings save commanded external forces/torques alongside measured robot/tool
+poses, contact forces and per-stage outcomes. A selected successful episode is
+not an aggregate success rate and need not show a wrapped grasp.

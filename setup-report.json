@@ -1,0 +1,51 @@
+{
+  "date_utc": "2026-10-28",
+  "project": "Right PSYONIC Ability Hand tool use; hand-only then UR5e",
+  "hand_size": "large (provisional simulation default accepted by user; physical size unconfirmed)",
+  "gpu": "NVIDIA L40S",
+  "isaaclab_release_tag": "v3.0.0",
+  "isaaclab_commit": "e3f7d9ff1f5d7f8280de3ece9000b7117f66bcf4",
+  "psyonic_commit": "34c9a9324d3739d976e6de441e56ccefafd0000b",
+  "versions": {
+    "isaaclab": "28.0.0",
+    "isaacsim": "6.2.0.0",
+    "newton": "1.6.1",
+    "warp-lang": "1.17.0",
+    "torch": "2.11.0+cu130",
+    "rsl-rl-lib": "5.5.1",
+    "numpy": "2.3.1",
+    "numba": "0.64.0",
+    "moviepy": "1.0.3"
+  },
+  "checks": {
+    "cuda_tensor_and_warp": "passed",
+    "newton_training_64_envs_10_iterations": "passed",
+    "newton_training_after_numpy_pin": "passed",
+    "isaacsim_physx_training_16_envs_2_iterations": "passed",
+    "right_large_mjcf_import_and_gpu_fk": "passed",
+    "right_small_mjcf_import_and_gpu_fk": "passed",
+    "hand_coupling_and_actuator_calibration": "not yet validated",
+    "custom_tool_use_environment": "not yet implemented",
+    "rendered_checkpoint_playback": "passed; 32-frame MP4 and nonuniform final frame verified",
+    "policy_export_jit_and_onnx": "passed",
+    "isaaclab_physx_hand_preview": "passed: 120 cycle steps and 240 closed-pose steps, finite joint states and rendered screenshots",
+    "psyonic_ur5e_tools_inspection": "passed: 240 steps, stable arm/hand, both tools settled on table; no learned policy connected"
+  },
+  "local_adjustment": "NumPy pinned to 2.3.1 in IsaacLab pyproject.toml and uv.lock; patch saved alongside this report",
+  "metadata_warnings": [
+    "upstream fsspec override",
+    "upstream urllib3 override",
+    "isaacsim-robot requests onnxruntime-gpu; upstream lock provides onnxruntime"
+  ],
+  "preserved_installation": "/opt/IsaacSim (6.1.0 release candidate)",
+  "video": "/home/ubuntu/projects/dexterous-tooling/vendor/IsaacLab/logs/rsl_rl/cartpole_direct/2026-10-28_08-02-24/videos/play/clip_model_1_0000.mp4",
+  "rendered_frame_shape": [
+    720,
+    1280,
+    3
+  ],
+  "rendered_frame_std": 13.458892992840038,
+  "hand_preview_command": "./preview-hand.sh",
+  "existing_policy_phase": "complete through setup and released-checkpoint evaluation; no new training or fine-tuning",
+  "existing_policy_report": "artifacts/policy-evaluation-report.json"
+}

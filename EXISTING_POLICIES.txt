@@ -1,0 +1,314 @@
+Active experiment -- 2026-11-01: KUKA iiwa14 + right PSYONIC
+See section 7 below for the new frozen SimToolReal hand-only transfer.
+
+Existing-policy evaluation handoff -- 2026-10-31
+
+Previous UR5e/DexGrasp-Zero continuation -- 2026-11-01
+The first integration froze every motor when one finger command collided; this
+is fixed and tested against the recorded failure. Valid arm and finger commands
+now continue independently, with every combined result checked for collision.
+Position-error inputs now describe the targets actually applied after rate
+limits, coupling, and filtering. Weights are unchanged and images are not used.
+
+The old inspection hand orientation has been replaced in learned-grasp.sh by
+the upstream Ability initializer, with reachable, collision-checked UR5e IK.
+The middle-finger/palm overlap was also found in the physical collision shapes
+at about 1.66 rad MCP closure; it was not merely a visual-hull false positive.
+
+Matched first-600-step diagnostic: before the filter fix there was no tool
+contact and the wrist-goal residual was 8.9 cm. Afterward the residual was
+5.8 cm with tool contact up to about 3 N. This is a single-run diagnostic.
+With the upstream hand orientation, measured finger contact reached about 6 N.
+
+Earlier runs had no lift command at all, so absence of lifting was not a failed
+commanded-lift test. Lift guidance is now implemented. The original timed
+trigger (step 130) left the hammer behind. A second test waited for sustained
+contact on two fingers and triggered at step 668: the wrist rose about 7.9 cm,
+but the hammer stayed on the table. Neither case demonstrated grip retention.
+No training or fine-tuning ran. Contact, actuation, coupling, and a functional
+handle enclosure still need validation before claiming checkpoint transfer.
+
+Inspection (current launcher initializes the upstream hand pose by default):
+  ./learned-grasp.sh --hold-policy --view side
+Grasp-only bounded inference:
+  ./learned-grasp.sh --view side --policy-steps 800
+Original-style timed lift (scripted lift, learned fingers):
+  ./learned-grasp.sh --view side --policy-steps 600 --lift-after-steps 130
+Native contact-gated lift test (fixed 15 cm wrist goal, learned fingers):
+  ./learned-grasp.sh --view side --policy-steps 1200 --lift-after-steps 130 --lift-contact-gate --lift-height 0.15
+Close the existing simulator before starting another command.
+
+Results: artifacts/dexgrasp-zero/next-step-validation.json
+Before/after filtering: artifacts/dexgrasp-zero/command-filter-comparison.json
+Geometry sweep: artifacts/dexgrasp-zero/hand-geometry-audit.json
+Run the mapping/filter regression with ./python.sh scripts/check_command_filter.py.
+
+Historical handoff below (earlier results are superseded by the continuation).
+
+Current focus: UR5e + right PSYONIC only. UniDex is deferred by user request.
+DexGrasp-Zero's released Ability actor has now loaded with strict weight matching
+and driven bounded native simulation tests. The revised starting pose was
+inspected in the desktop and accepted by the user after arm-overlap corrections.
+No successful grasp or learned tool operation has been demonstrated.
+The other-robot demo below is an archived comparison and is not running.
+No released policy has yet been validated on the native robot.
+
+Experimental DexGrasp-Zero bridge (inference only)
+  ./learned-grasp.sh --pregrasp-start --hold-policy --view side
+    Open a static starting-pose inspection. The policy does not execute.
+  ./learned-grasp.sh --pregrasp-start --view side --policy-steps 600
+    Run a bounded experimental grasp attempt, then hold the final targets.
+    Close the inspection simulator before starting this command.
+
+Source: https://github.com/YliangWu/DexGrasp-Zero-code
+Commit: e80d71394d9022db58e6cb06108b2762fe553239
+Weights: vendor/DexGrasp-Zero/model/multi_hand/full_2700_r.pt
+SHA256: 547385a4a6dc185380c580a20651069cfea6c1e1e0f42db55a070833f83b6ff5
+Only an unused Python imp import was removed for Python 3.12 compatibility;
+the weights and network implementation are unchanged. Patch:
+dexgrasp-local-inference.patch. Two inference dependencies are added via a uv
+overlay, leaving the locked Lab environment unchanged.
+
+This actor uses 184 ground-truth state/geometry/contact features and produces
+six free-wrist plus ten simulated-finger residuals. The bridge converts wrist
+poses to UR5e targets with differential IK and projects each MCP/PIP pair onto
+the manufacturer's approximate coupling. The actor itself does not plan UR5e
+joint paths. Whole-tool affordances, different dynamics/PD gains, and the hand's
+command coupling differ from its original RaiSim evaluation. Camera images are
+available for inspection but are not inputs to this state-based actor.
+
+Earlier bounded tests produced finite actions and moved the arm and fingers,
+but did not grasp or lift the hammer. Some early runs used an invalid folded
+starting pose and must not be treated as performance evaluations. The desktop
+now uses a different elbow configuration with self-collision
+enabled, a relocated table, and collision checks against the manufacturer's
+shapes plus conservative convex hulls of visible meshes. Only directly connected
+body pairs are exempted for their shared mechanical joint housings.
+
+Initial geometry check: artifacts/dexgrasp-zero/initial-collision-check.json
+Settled held pose:      artifacts/dexgrasp-zero/held-pose-validation.json
+Strict-load GPU probe:  artifacts/dexgrasp-zero/inference-probe.json
+Experimental rollouts: artifacts/dexgrasp-zero/*rollout.json
+Latest accepted-pose test: artifacts/dexgrasp-zero/native-validation.json
+  600 learned steps; PhysX self-collision enabled; no detected start/end geometry
+  overlap. 331 proposed commands were held by the collision guard. Wrist-goal
+  distance decreased from 0.155 m to 0.089 m. No target-tool contact or grasp
+  was achieved. The simulator holds the final pose after the bounded rollout.
+The native bridge's success status is integration-only; grasp success is false.
+No weights were trained, fine-tuned, or optimized. UniDex remains deferred.
+
+Native control and sensor interface (run only one simulator at a time)
+  cd ~/projects/dexterous-tooling
+  ./control-robot.sh
+
+This opens the native robot and tools in the DCV desktop, holding the home
+pose until commanded. It exposes a loopback-only simulation API on port 8090:
+  GET /schema       ordered 12 motor targets, radians, limits, rate bounds
+  GET /state        joints, wrist/tool poses, simulated forces, target state
+  GET /rgb.png      320x240 camera image
+  GET /sensors.npz  RGB/depth, intrinsics, camera pose, scene point cloud
+  POST /action      schema robot/type/units/names plus 12 absolute positions
+  POST /reset       restore robot and tools; body is {}
+  POST /stop        close this simulator; body is {}
+
+Test a running scene (moves fingers and wrist gently, then resets):
+  ./python.sh scripts/check_robot_sim.py
+Saved successful check: artifacts/robot-interface/validation.json.
+The mapping-only check is ./python.sh scripts/check_robot_interface.py.
+
+The scene uses PhysX. Newton remains installed and was separately smoke-tested;
+the sensor/control scene has not been ported to Newton. Finger coupling is a
+command approximation, robot gravity is compensated. UR5e self-collision is on.
+Force channels are simulated distal-link/tool contacts, not physical Ability
+tactile/FSR signals. Scene points include the robot and need model-specific
+masking/normalization. These interface checks establish neither grasping nor
+learned tool use. No hardware connection or training is started.
+
+No new training or fine-tuning was performed in this phase.
+
+1. Try the released tool-use policy
+
+The archived live demo can be launched on http://127.0.0.1:8080 in EC2/DCV.
+It controls KUKA iiwa + a LEFT SHARPA hand, the original supported robot.
+It does not control PSYONIC or UR5e.
+
+  Select Tool Category: Hammer
+  Select Object Instance: Claw Hammer
+  Select Task: Swing Down
+  Click Load Environment, wait for Ready, then click Run Episode.
+
+Try other objects/tasks with the same checkpoint. Loading another selection
+replaces the simulator worker. Pause and Stop Episode are available.
+The initial boot/shader compilation may take a few minutes.
+
+If the server is not running:
+  cd ~/projects/dexterous-tooling
+  ./policy-demo.sh
+
+Run only one live Isaac Sim process on this GPU. Stop the policy services
+before launching the PSYONIC scene or another Kit-based evaluation:
+  ./stop-policy-services.sh
+
+2. View a saved policy rollout without starting a simulator
+
+A hammer replay can be launched on http://127.0.0.1:8081 in EC2/DCV.
+Pause Play and drag Frame to inspect the grasp. The green object marks the
+target tool pose. Recorded inference plays without consuming a Kit instance.
+
+To start a replay after stopping the servers:
+  ./replay-policy.sh artifacts/evaluations/claw-hammer-swing-down/replay.npz
+
+Other recordings:
+  artifacts/evaluations/mallet-hammer-swing-side/replay.npz
+  artifacts/evaluations/long-screwdriver-spin-vertical/replay.npz
+  artifacts/evaluations/short-screwdriver-spin-horizontal/replay.npz
+
+For laptop access instead of DCV, use your existing SSH connection to forward
+8080 and 8081 to the same ports on 127.0.0.1 at EC2. The servers bind only to
+loopback; no AWS security-group change is needed.
+
+3. Inspect our intended robot with tools
+
+  ./stop-policy-services.sh
+  ./preview-hand.sh --mount ur5e --tools --motion open
+
+This uses the original Lab 3.0 / Sim 6.2 environment. It loads PSYONIC's
+official UR5e + right-large assembly and DexToolBench's decomposed hammer and
+screwdriver collision meshes. Tools fall under gravity onto a static table.
+The arm holds the manufacturer's home pose. Add --motion cycle for the
+scripted finger preview. Use --tools without --mount ur5e for hand-only view.
+
+This is an inspection scene with demonstration PD settings and gravity
+compensation for the robot. Self-collision is disabled. It is not a validated
+grasp controller, a learned tool-use policy, or a powered-tool simulator.
+The tool masses/inertias are benchmark values, not measured values for your
+physical construction tools. Hardware calibration remains separate.
+
+4. Results from the released checkpoint
+
+Three episodes per case; full, committed goal trajectories (no downsampling).
+The metric is the fraction of goal poses reached, not workpiece completion.
+Episode starts are deterministic; reset noise and domain randomization are
+disabled by the upstream evaluation script. These are initial sanity checks,
+not a statistically comprehensive benchmark or reproduction of paper claims.
+
+  Claw hammer / swing down:          100.0% average; 3/3 complete trajectories
+  Mallet hammer / swing side:         79.2% average; 2/3 complete trajectories
+  Long screwdriver / spin vertical:   71.0% average; 0/3 complete trajectories
+  Short screwdriver / spin horizontal:90.4% average; 2/3 complete trajectories
+
+An additional 8-environment, 600-step primitive sanity check reached 35 goals
+and lifted objects in 6/8 environments with finite observations/actions.
+The live browser UI also completed a hammer episode at 37/37 goal poses.
+
+Per-episode numbers: artifacts/evaluations/<case>/eval.json
+Recorded states:     artifacts/evaluations/<case>/replay.npz
+Combined report:     artifacts/policy-evaluation-report.json
+
+To repeat one case (close any existing simulator first):
+  ./policy-eval.sh --object_category hammer --object_name claw_hammer --task_name swing_down --num_episodes 3 --record_states --output_dir "$PWD/artifacts/evaluations/claw-hammer-repeat"
+
+5. Environments and provenance
+
+Current project: vendor/IsaacLab/.venv (Lab v3.0.0, Sim 6.2, Newton 1.6.1).
+SimToolReal: vendor/simtoolreal/.venv_isaacsim (Python 3.11, Lab 2.3.2.post1,
+Sim 5.1, Torch 2.7.0+cu126). This is inference/evaluation only and deliberately
+separate from the current project. Use policy-demo.sh / policy-eval.sh for it,
+not python.sh / lab.sh.
+
+Official source: https://github.com/tylerlum/simtoolreal
+Source commit: 313d5aea1f507c6cfe097b672b62945d7b0bbff5
+Policy source: https://download.cs.stanford.edu/juno/simtoolreal/pretrained_policy.zip
+Provenance and checksum: artifacts/downloads/simtoolreal-provenance.json
+Frozen packages: configs/simtoolreal-inference-freeze.txt
+Local patch: simtoolreal-local-evaluation.patch
+
+Installation adjustments: exclude Windows-only pywin32 metadata on Linux;
+use the upstream documented typing_extensions override; pin a modern Viser
+with websockets 15 for the released browser GUI. The Kit livestream interface
+associated with the older websocket pin has not been validated. Local changes
+also bind viewers to loopback, label the robot, correct the goal mesh RGB
+argument, assert finite policy inputs/actions, and save pose-only replays.
+The policy weights and control/observation algorithms were not changed.
+W&B logging is disabled by the project launchers.
+
+6. Compatibility and remaining gaps
+
+SimToolReal consumes 140 state features and controls 29 joints on KUKA/SHARPA.
+Our UR5e has six arm joints; PSYONIC has six independent hand commands, with
+additional coupled simulated joints. Padding/truncating the checkpoint's
+outputs would not make a valid controller. No such mapping was attempted.
+
+UniDex source is at vendor/UniDex (commit
+97d869e0f2d1ec0372cd3cdf28dde66b4e3f216d). It includes Ability hand retargeting
+and released pretraining checkpoints, but its default inference interface is
+an 82-coordinate shared representation with point-cloud/language inputs.
+The PaliGemma tokenizer download returned HTTP 401 without authorized access.
+Its default real-data config lists Inspire/Wuji, so Ability retargeting support
+alone does not establish a ready-to-run UR5e/PSYONIC task checkpoint.
+It was audited but not run. It is now deferred at the user's request.
+
+These benchmarks cover hand tools. Powered drilling, trigger control, spindle
+reaction torque, material cutting/removal, and screw engagement require added
+tool/workpiece dynamics and separate task metrics before claiming construction
+tool competence. Newton transfer of the released PhysX policy is also untested.
+
+
+7. KUKA iiwa14 + right-large PSYONIC, frozen SimToolReal transfer
+
+User selected KUKA first, changing only the hand. Original KUKA joint axes,
+limits and forward kinematics are preserved; the UR5e assembly is retained.
+The replacement mount aligns source/target palm frames, not a calibrated
+hardware adapter. Manufacturer right-large Ability URDF supplies geometry.
+
+The released checkpoint still receives 140 observations and emits 29 actions.
+A geometric adapter fits normalized fingertip positions between left SHARPA's
+22 joints and Ability's six motors, including a handedness reflection. Actual
+Ability fingertip feedback is fitted back to a virtual SHARPA configuration.
+This is runtime kinematic optimization, not policy training or fine-tuning.
+Approximate software PD follower targets implement finger coupling; physical
+four-bar linkage, motor dynamics and tactile calibration are not validated.
+Adjacent mechanical links are collision-filtered; nonadjacent self-collision
+is enabled. Hand motor target changes are limited to 2 rad/s.
+
+Validation:
+  Original source environment vs deployment observation helper: parity passed.
+  Original KUKA FK and aligned palm centers: passed.
+  Offline 24-frame hand projection: mean 8.46 mm, worst 21.91 mm fingertip RMS.
+  Actual physical fingertips vs URDF FK: maximum below 0.001 mm in valid runs.
+  Corrected startup follower errors: below 1e-8 rad.
+  Measured fingertip observation feedback: 600 steps, 0/37 goals, no tool lift.
+  Fitted virtual fingertip observation feedback: 600 steps, 0/37, no tool lift.
+  Released checkpoint checksum unchanged. No camera images enter either test.
+
+Small projection errors do not establish equivalent contacts or a compatible
+policy state distribution. The tested transfer has not achieved a grasp.
+Earlier invalid mimic-import trials are retained only as rejected diagnostics.
+
+Run from the project directory, with other simulators closed:
+  ./simtoolreal-psyonic.sh --headless --steps 600
+  ./simtoolreal-psyonic.sh --headless --feedback virtual --steps 600 --output "$PWD/artifacts/simtoolreal-psyonic/retargeted-hammer-virtual"
+  ./simtoolreal-psyonic.sh --headless --hold --steps 30 --output "$PWD/artifacts/simtoolreal-psyonic/static-check"
+
+Recorded physics viewer (already running on the EC2 desktop):
+  ./view-simtoolreal-psyonic.sh
+  Open http://127.0.0.1:8082 in the EC2/DCV browser; use Play recording or Frame.
+  This is a recorded trajectory, not an active simulation/controller.
+  Green hammer shows the requested tool pose. The viewer needs no GPU physics.
+
+Use the separate SimToolReal Python 3.11 / Isaac Sim 5.1 runtime. The older RTX
+rendering path crashed during startup here, so these physics checks ran headless
+and are inspected through the browser viewer. Avoid --screenshot for this path.
+The main Lab 3 / Sim 6.2 environment and UR5e scripts remain available.
+
+Artifacts:
+  artifacts/simtoolreal-psyonic/comparison.json
+  artifacts/simtoolreal-psyonic/geometry-validation.json
+  artifacts/simtoolreal-psyonic/observation-parity.json
+  artifacts/simtoolreal-psyonic/retargeted-hammer/report.json
+  artifacts/simtoolreal-psyonic/retargeted-hammer-virtual/report.json
+
+Next technical work: validate handle enclosure/contact geometry and target
+actuation, then examine the policy's virtual joint feedback distribution.
+Further retargeting work may improve transfer; frozen-checkpoint success is
+not assured. New training or fine-tuning remains outside authorized scope.

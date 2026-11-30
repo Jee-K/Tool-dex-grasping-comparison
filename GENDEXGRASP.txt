@@ -1,0 +1,130 @@
+Final corrected v2 result2026-11-08:17/160 airborne holds,0/160 table pickups;
+0/160 strict feasible map matches. Per tool air: hammer7,screwdriver4,drill5,
+clamp1,scissors0. Corrected +Y initialization, same frozen maps/weights/budget.
+See artifacts/gendexgrasp/benchmark-v2/RESULTS.txt and GRASP_COMPARISON.txt.
+Historical v1 counts below remain diagnostic only.
+
+GenDexGrasp comparison on the preserved UR5e/PSYONIC five-tool environment
+
+Baseline memory: OFF_THE_SHELF_COMPARISONS.txt and the immutable DexGraspNet
+artifacts. Assets, masses, friction, robot, table, physics/control, closing
+preload, hold criteria and physics seed81 are shared. The old PPO is not used.
+
+Released code: vendor/GenDexGrasp, commit29fe7efc558b8cc3ce2d8e67c9c22b014adc21c7.
+Primary weights: ckpts/SqrtFullRobots/weights/pointnet_cvae_model.pth, loaded
+strictly with its released PointNetCVAE architecture. No fine-tuning/training.
+The five documented training hands exclude Ability. Training object families
+include YCB power_drill and YCB/ContactDB hammer. Exact training mesh identity
+with our files is unverified; this is not an all-unseen-object evaluation.
+
+Frozen inference:32 latent samples/tool,128D Gaussian latents,2048 visual-surface
+points with normals in physical meters. Shared point cloud per object's latent
+samples. Apply the release's sharp_lift preprocessing unchanged. Infer on the
+same original-scale centered tool geometry used in the physical benchmark.
+Some inferred maps have no points above0.5; all scissors maps currently saturate
+to1 after preprocessing. These maps remain in the denominator; they are not
+changed to make the benchmark easier.
+
+Fitting:32 independent initial particles per map,100 Adam steps at0.005 (the
+released run_grasp_gen.py defaults), selecting one output per map. Therefore
+1024 raw optimized particles/tool yield32 selected candidates/tool. DexGraspNet
+used32 starts/tool at6000 updates; generation compute budgets differ and are
+reported explicitly. Independent maps are batched on GPU for throughput.
+
+The contact-map and normal-based penetration loss is algebraically equivalent
+to the released CMapAdam aligned-distance objective. To avoid huge repeated
+point-pair autograd tensors, closest-pair indices are selected without a graph,
+then winning pairs are recomputed with gradients. Loss and all15 parameter
+gradients were checked against the untouched released objective. Per-map loss
+normalization is preserved when batching maps. Numerical sqrt floor1e-12.
+
+PSYONIC adapter: reuse validated manufacturer FK/collision geometry, six
+independent controls and the same four PIP couplings/shared operational joint limits.
+128 hand surface samples/link are fixed across maps. Each Adam step projects
+motor coordinates into their real bounds. No hand rescaling, uncoupled finger
+coordinates or required finger count is introduced. Initialization uses the
+PSYONIC +Y pad-facing direction and modern SciPy rotation API.
+The historical v1 adapter used the reversed -Y approach; those raw artifacts
+are preserved as diagnostics. The final comparison uses corrected v2.
+
+At selection, check all32 particles for <=2mm sampled object penetration and
+actual non-adjacent hand self-collisions (0.5mm tolerance) using the same MJCF.
+Choose the lowest-energy hand-feasible particle if one exists. Otherwise retain
+the failed map's best numerical particle, explicitly flagged as infeasible.
+Full-robot/table/approach checks remain the common physical evaluator's job.
+The published GenDexGrasp objective has no tabletop term; table clearance is
+enforced by the shared evaluation filters. DexGraspNet's tabletop branch had a
+soft table penalty. This compares released pipelines with the same physics,
+not a causal ablation isolating only learned contact preferences.
+
+Report map fit independently:
+  MAE, high-contact precision/recall/F1, joint projection events, feasible
+  particles/map, no-contact targets, and table/object/self-collision violations.
+  Operational fit criterion: MAE<=0.10, F1>=0.5 at contact threshold0.5, and a
+  nonempty high-contact target. This is a declared diagnostic threshold, not an
+  official GenDexGrasp success criterion. Failed optimization within this
+  budget does not prove mathematical unreachability.
+
+Physical retention may pass even if the requested contact map was not matched.
+Report physical successes and feasible-matched physical successes separately.
+Neither a low fitting loss nor a collision-violating pose is a valid grasp claim.
+Both physical protocols remain identical to the DexGraspNet baseline:
+  initialized airborne grasp: gravity on, uniform closing preload,2s settle,10s hold;
+  actual table pickup: transit/approach/closure/12cm lift/10s hold.
+
+Commands:
+  .venv-gendexgrasp/bin/python scripts/infer_gendexgrasp_maps.py
+  .venv-gendexgrasp/bin/python scripts/generate_gendexgrasp_psyonic.py \
+    --output artifacts/gendexgrasp/generation-v2 --fused-nearest
+  python3 scripts/run_dexgraspnet_benchmark.py --method GenDexGrasp \
+    --generation artifacts/gendexgrasp/generation-v2 \
+    --output artifacts/gendexgrasp/benchmark-v2 --trials 32
+Progress:
+  cat artifacts/gendexgrasp/generation-v2/progress.json
+  cat artifacts/gendexgrasp/benchmark-v2/status.json
+  cat artifacts/gendexgrasp/benchmark-v2/summary.json
+
+Environment .venv-gendexgrasp is an optimization overlay sharing the existing
+runtime packages, with no changes to the locked Isaac Lab installation.
+Physical tests run through the existing python.sh Isaac Lab launcher.
+Source: https://github.com/tengyu-liu/GenDexGrasp
+
+Joint-range clarification: the shared environment caps the first five motor
+flexions at1.4rad (in both methods). The manufacturer XML permits finger MCP
+up to1.74rad and thumb MCP up to1.91rad; thumb CMC remains[-2.09,0]. This is
+a conservative operational subset, not the full manufacturer range. Keep it
+for the same-environment comparison. Failed fits do not establish full-range
+hardware unreachability. A future range ablation must rerun both methods.
+
+HISTORICAL v1 diagnostics (reversed initial pad approach; excluded from final
+five-method comparison). These counts describe the preserved old run:
+Object       GenDex air/32   DexGraspNet air/32   GenDex actual pickup/32
+hammer       1               3                    0
+screwdriver  0               3                    0
+drill        0               0                    0
+clamp        1               1                    0
+scissors     0               1                    0
+DexGraspNet actual pickups were also0/32 for every tool. The GenDex initialized
+holds require about48mm/68mm below-table clearance for hammer/clamp when flat.
+No candidate met the declared strict feasible map-match diagnostic; continuous
+MAE/F1 and threshold sensitivity are saved. Do not call numerical fitting
+failures mathematical impossibility. No selected pose reached the flexion cap.
+A separate hammer map0 diagnostic at300 rather than100 steps showed only a
+small fit improvement and no strict match; it does not replace primary results.
+
+Results/audits: artifacts/gendexgrasp/benchmark-v1/RESULTS.txt, comparison.json,
+failure-analysis.json, protocol-audit.json. All48 old result hashes unchanged.
+Exact scripts/upstream code and hashes: artifacts/gendexgrasp/source-archive.
+Frozen predicted maps and fitted maps: maps-v1/contact-map-gallery.png and
+benchmark-v1/contact-fit-gallery.png under artifacts/gendexgrasp.
+
+Regenerate the result audit:
+  .venv-gendexgrasp/bin/python scripts/summarize_gendexgrasp_results.py
+Replay any recorded trial (no simulator/training required):
+  ./view-gendexgrasp.sh
+  Then visit http://127.0.0.1:8087 from the EC2 desktop or an SSH tunnel.
+The viewer labels airborne hold vs tabletop pickup, physics successes vs
+contact-map matches, all failed trials, and optionally requested contact maps.
+Current suite status: artifacts/comparison-v1/status.json.
+Corrected results: artifacts/gendexgrasp/benchmark-v2/RESULTS.txt.
+Five-method results: artifacts/comparison-v1/RESULTS.txt.

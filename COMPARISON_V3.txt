@@ -1,0 +1,141 @@
+Comparison v3: conference-paper scope (user decisions 2026-11-22)
+
+Scope: compare PUBLISHED, released grasp synthesis methods on 5 tools. Grasp only:
+object floating/graspable in free space, no approach/pickup. After grasping,
+the 18 load tests. Also judge whether the grasp is usable for the tool's function.
+Goal: results must reflect the methods, not errors in our setup.
+
+Tools v3: hammer, screwdriver, drill, clamp, tape_measure (replaces scissors).
+  Assets: artifacts/tool-assets-v3/manifest.json (tape measure in slot 4).
+  Built by scripts/prepare_tool_assets_v3.py. v2 manifest left unchanged.
+
+Methods v3:
+  GraspIt!, DexGraspNet, GenDexGrasp, DexGrasp-Zero (separate active-wrist group),
+  DexFuncGrasp (AAAI'24, task-oriented, released Shadow weights; retargeted).
+  D(R,O) DROPPED: no released Ability-hand weights. Our retrained model was
+  0/160 all18 (3/160 holds). Report it only as "requires retraining".
+
+Validity plan (before any v3 scored run):
+  1. Calibrate simulated Ability hand strength to manufacturer specs (all methods).
+  2. Native reproduction per method in its original setting vs paper numbers:
+     DGN (Shadow, official validator), GenDex (released test script),
+     DexFuncGrasp (Shadow, its own eval), DexGrasp-Zero (RaiSim official eval,
+     then the same YCB objects in our PhysX port). Needs Isaac Gym Preview 4
+     and RaiSim academic license (user to obtain).
+  3. Fix whatever reproductions expose; then single v3 rerun of all 5 tools.
+  4. Functional/usable-grasp labels per tool region, reported with load results.
+
+v2 results (artifacts/grasp-comparison-v2) remain immutable.
+
+Hand strength source (verified 2026-11-22): PSYONIC Ability Hand User Manual v2.1
+(11/14/2022) p.4: max grip power 66N, pinch 9.3N, key 14N; finger+thumb 375deg/s,
+thumb rotator 550deg/s. Manufacturer MuJoCo model (ability-hand-api) has kp=1 and
+no force limit, so it is NOT a strength reference. Our firm profile (Kp20, 1Nm cap,
+3rad/s) is uncalibrated. Calibration: scripts/calibrate_hand_strength.py ->
+artifacts/hand-strength-calibration-v1 (in progress).
+
+DexFuncGrasp setup (2026-11-22):
+  Repo vendor/DexFuncGrasp @ d136815 (MIT). Downloads + SHA256SUMS in
+  artifacts/downloads/dexfuncgrasp: CVAE weights (370best), VRCNet weights,
+  Obj_Data (off.zip; has screwdriver and drill_hairdryer categories), DFG grasp
+  dataset, author baseline results, dexterous_hands URDFs.
+  Native target (README, own Isaac Gym validator): mean 68.5%, screwdriver 75.6%,
+  drill 55.0%. Reproduce with author baseline results + own predictions first.
+  Model input: point cloud only (no category token), BUT the loader rotates each
+  object into a per-category canonical frame and uses VRCNet-completed partial
+  clouds. Outputs Shadow hand pose (quat, trans, 18 joints) -> must be retargeted.
+  For our study: feed full-mesh point clouds (other methods also get full meshes);
+  screwdriver/drill aligned to the category canonical frame; hammer/clamp/tape
+  measure are unseen categories, so orientation is a declared choice.
+
+Hand strength calibration RESULT (2026-11-22, artifacts/hand-strength-calibration-v1):
+  Current firm profile (1.0Nm, Kp20) is TOO STRONG: key 19.7N (1.4x spec),
+  power palm-normal squeeze 88.3N (1.34x), pinch index-side 14.9N (1.6x).
+  Recommended (verified, pending user approval for v3): fingers 0.75Nm, thumb
+  flexor 0.70Nm, thumb rotator 0.70Nm, Kp20, damping .2 -> key 14.2N (+1%),
+  power 66.2N (0%), pinch index-side 11-15N (+23..63%; fixed-block thumb side
+  is +218% but a free gauge is limited by the weaker digit). Velocity limits
+  6.54 rad/s flexion, 9.60 rad/s rotator (spec 375/550 deg/s; current 3 rad/s).
+  At these limits joints are torque-saturated, so Kp and the .12rad preload
+  barely change force. Evaluator target ramp (evaluate_dexgraspnet_isaac.py:181,
+  1.5 rad/s) caps generator closing at 86 deg/s regardless; declared protocol choice.
+  v2 load results were obtained with a ~35-40% too-strong hand.
+
+User decisions 2026-11-23: v3 USES the calibrated hand (fingers .75Nm, thumb .70Nm,
+6.54/9.60 rad/s). RaiSim SKIPPED: DexGrasp-Zero validated in our Isaac Sim port on
+its paper's YCB objects vs its reported Ability rate instead. Isaac Gym Preview 4
+(user-downloaded from NVIDIA) is ONLY for native validation of DGN/GenDex/DexFuncGrasp;
+all scored comparison stays in Isaac Sim/Lab.
+
+Isaac Gym installed 2026-11-23: .venv-isaacgym (py3.8, torch2.1.2+cu118), launcher
+./isaacgym.sh, from user's official NVIDIA Preview 4 tar (sha256 c51d77ac...). GPU smoke ok.
+
+DexFuncGrasp native validation, stage A (validator reproduction) PASSED 2026-11-23:
+  Authors' validator scripts ship only inside their Isaac Gym Drive bundle
+  (artifacts/downloads/dexfuncgrasp-isaacgym-bundle). Used ONLY their collect_grasp
+  scripts + assets on official Isaac Gym binaries. Work tree:
+  artifacts/dexfuncgrasp/native-v1/repo. Native criterion: zero gravity, closes hand,
+  then constant 0.98N pull in one direction for 5s; success = object moves <10cm
+  (no rotation limit in the reported metric); Shadow drives stiffness 400.
+  BUG FOUND+FIXED: stock Isaac Gym shadow_hand model gave 0/168, 0/20. Authors
+  modified robot.xml (hand mount orientation + mesh finger colliders). Stock-hand
+  run kept in native-v1/stock-hand-diagnostic.
+  Rerun of authors' released predictions with their hand model:
+    screwdriver 120/168 (71.4%) vs paper 127/168 (75.6%)
+    drill       12/20  (60.0%) vs paper 11/20  (55.0%)
+  Next: stage B = run released CVAE weights ourselves (test.py + refine) on their
+  test objects, full-mesh point clouds instead of VRCNet completion, then validator.
+
+2026-11-23 step 1 (code) DONE:
+  - New hand profile GRASP_CONTROL_PROFILE=calibrated in scripts/native_grasp_task.py
+    (fingers .75Nm, thumb_mcp/cmc .70Nm, Kp20, Kd.2, 6.545/9.599 rad/s). v2 'firm' unchanged.
+    Readback PASSED: artifacts/grasp-comparison-v3/controls/calibrated-profile-readback.json
+    (scripts/check_calibrated_hand_profile.py).
+  - TOOL_MANIFEST env var selects the tool manifest in evaluators/generators (default = v2).
+  - 'DexFuncGrasp' accepted as a method label by both evaluators.
+  - Tape-measure candidates generated with the exact v2 generator settings:
+    artifacts/grasp-comparison-v3/generation/run_tape_generation.sh (GraspIt CONTACT->AUTO,
+    DGN free-space 6000it, GenDex sharp_lift + 100it fused). The other 4 tools reuse v2
+    candidate files (generation is kinematic, independent of hand strength).
+  - Suite runner scripts/run_grasp_comparison_v3.py -> artifacts/grasp-comparison-v3
+    (status.json, RESULTS.txt live; candidates/manifest.json records sha256 of every input).
+    Same criterion as v2; seeds 81,82,83; DexFuncGrasp waits for its retargeted candidates.
+    Started 2026-11-23 17:29 UTC, BEFORE validity checks finished: if a check exposes a
+    pipeline bug, the affected variant is moved to a *-diagnostic folder and rerun.
+  Validity checks running in parallel (reports in artifacts/validity-v3/*/REPORT.md):
+    DGN native (Isaac Gym), GenDex native (Isaac Gym), DexGrasp-Zero port on YCB,
+    DexFuncGrasp stage B + Shadow->Ability retarget (scripts/dexfuncgrasp_ability.py).
+
+2026-11-23 terminal handoff
+  The calibrated v3 scoring entry point is ./run-grasp-comparison-v3.sh.
+  From /home/ubuntu/projects/dexterous-tooling:
+    ./run-grasp-comparison-v3.sh --check
+    ./run-grasp-comparison-v3.sh
+    ./run-grasp-comparison-v3.sh --status
+  The default resumes artifacts/grasp-comparison-v3. For a full physics repeat using
+  the same frozen candidate inputs, give --output artifacts/grasp-comparison-v3-repeat1.
+  An empty output runs the readback, control and all cases. A repeat must keep the
+  tool manifest and reset seeds fixed within an output. A process lock guards the GPU
+  against two v3 scoring launches. Physics completion requires verified holds, load
+  rows and replays for every case plus the tool-region report. Native method
+  reproduction is an independent validity study running under artifacts/validity-v3.
+  At handoff the scoring supervisor was stopped while idle, for the user to launch.
+  20/75 scored cases and 3150 individual load trials verified. All 20 frozen input
+  files across the four static generators are ready. DexGrasp-Zero runs online.
+  Full v3 denominator is 32 attempts x 5 methods x 5 tools x 3 reset seeds.
+  The three resets share static grasps; they are repeated trials of those candidates.
+
+  DexFuncGrasp stage B completed. On the 188 released baseline slots, native Shadow:
+    - VRC/reconstruction using a reference grasp: screwdriver 99/168, drill 9/20.
+    - Full mesh, prior sampled without a reference grasp: screwdriver 97/168, drill 10/20.
+  The transfer uses the second inference mode, 32 prior draws/tool, author refinement,
+  six-motor Ability IK, generic collision penalty and object-relative fingertips.
+  Scripts: dexfuncgrasp_shadow.py and dexfuncgrasp_ability.py. Category registration
+  uses reference meshes for screwdriver and drill. The remaining categories use their
+  comparison asset frames. Inputs and transforms are saved under generation/dexfuncgrasp.
+  Checkpoint reconstruction is a distinct diagnostic. A reachable-Ability landmark
+  round-trip had 0.0046 mm maximum error. Geometric fit is distinct from physical
+  retention. Strict fit counts (RMS <=20 mm, worst pad <=35 mm) and physical counts
+  are both reported; unmatched transfers remain in the denominator.
+  Functional-region labels are estimates from the final 1 s of replay, measured
+  per-digit force and located collider patches. Ambiguous patches stay explicit.

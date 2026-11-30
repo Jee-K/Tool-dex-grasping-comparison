@@ -1,0 +1,201 @@
+Five-method comparison completed2026-11-08
+  [x] Preserve old DexGraspNet and GenDex historical artifacts; verify96 hashes.
+  [x] Correct GenDex pad direction and rerun all5 tools/both physics protocols.
+  [x] Build exact Ability GraspIt model; verify FK/seeds; evaluate all5tools.
+  [x] Generate non-tool Ability data; pretrain100/train200 DRO epochs; evaluate.
+  [x] Verify frozen native actor and UR5e control; complete separate160episodes.
+  [x] Audit45 cases, checkpoint/data provenance, and save report/figures/replays.
+  [x] Archive final sources, revisions, versions and protocol.
+  See GRASP_COMPARISON.txt and artifacts/comparison-v1/RESULTS.txt.
+  Findings: no successful table pickup; GraspIt47/160 initialized holds.
+  DRO19-label adaptation is a small-data pilot. Generalist tool use is untested.
+
+Historical checklists follow:
+
+Five-method expansion2026-11-08: see MULTI_METHOD_COMPARISON.txt and
+artifacts/comparison-v1/status.json. The old GenDex counts below are historical
+reversed-initialization diagnostics; final comparison uses benchmark-v2.
+
+GenDexGrasp comparison (2026-11-08; completed)
+  [x] Preserve the DexGraspNet baseline and common environment in the comparison ledger.
+  [x] Pin the official release and strictly load its pretrained SqrtFullRobots weights.
+  [x] Generate 32 frozen contact-map predictions per shared tool.
+  [x] Implement shared-limit/coupled-PIP PSYONIC fitting and verify released loss gradients.
+  [x] Complete 32-start-per-map fitting for all five tools.
+  [x] Finish the same airborne-hold and actual-tabletop-pickup protocols.
+  [x] Audit contact-map failures and compare physical results without hiding rejections.
+  See GENDEXGRASP.txt and OFF_THE_SHELF_COMPARISONS.txt.
+
+  Outcome:2/160 air holds,0/160 table pickups;0/160 strict feasible map matches.
+  Preserve this completed baseline for the next off-the-shelf comparison.
+
+Completed DexGraspNet baseline (2026-11-08)
+  [x] Set up optimizer overlay and pin official tabletop energy/annealing source.
+  [x] Implement six-control PSYONIC FK/collision/contact adapters and check gradients.
+  [x] Check imported PhysX hand frames against manufacturer FK.
+  [x] Prepare five original-scale tool assets and synthesize32 candidates per tool.
+  [x] Complete airborne-retention and table-pickup evaluations for all five tools.
+  [x] Save failure analysis, trial recordings and an interactive results browser.
+  Results:8 airborne-held candidates;0 successful table pickups. Stable held
+  candidates need below-table clearance in their flat-tool configurations.
+  See DEXGRASPNET.txt and artifacts/dexgraspnet/benchmark-v1/RESULTS.txt.
+
+Historical hammer adjustment prototype (2026-11-07)
+  [x] Add pickup -> free adjustment -> load test -> upright, using the same hammer.
+  [x] Allow hand velocities and bounded wrist repositioning during adjustment.
+  [x] Rebase the grip reference after adjustment; permit in-hand motion before it.
+  [x] Apply ramped physical forces/torques with the arm targets fixed during load testing.
+  [x] Start a bounded learning pilot; preserve the older checkpoints and recordings.
+  [ ] Evaluate whether learned adjustment improves resistance to loads.
+  [ ] Demonstrate a useful grasp change; merely passing an adjustment timer is insufficient evidence.
+  See GRIP_ADJUSTMENT.txt for definitions and pilot status commands.
+
+Historical retention curriculum (2026-11-06)
+  [x] Compare old handoff against preserving actual pickup commands: 0/41 vs35/41 ten-second holds.
+  [x] Add table-clearance, contact persistence, translational/angular slip metrics.
+  [x] Freeze pickup during training and evaluation; anchor corrections to successful targets.
+  [x] Add continuous small-angle upright goals and gated 15/30/45/60/75/90deg curriculum.
+  [x] Start supervised full-tabletop training with automatic checkpointing and evaluation.
+  [x] Pass the learned controller's 10-second hold gate: 77/89 pickups across128 fresh trials.
+  [ ] Pass increasing upright rotations while retaining the actual grasp.
+  [ ] Validate controlled swing and external-load retention after upright succeeds.
+  See GRIP_RETENTION.txt and ./grip-training-status.sh for current evidence/status.
+
+Historical existing-policy evaluation phase
+
+[x] Audit released SimToolReal and UniDex checkpoints, robot interfaces, and dependencies.
+[x] Install an isolated, supported SimToolReal inference/evaluation environment.
+[x] Download the official tool-use checkpoint and benchmark assets; record provenance.
+[x] Run inference with the original supported arm/hand and verify finite actions/state.
+[x] Evaluate four hammer/screwdriver trajectories, three episodes each; save scores and replay artifacts.
+[x] Expose local live-demo, evaluation, replay, and stop commands; check the live UI through an episode.
+[x] Assess PSYONIC/UR5e compatibility; run a right-large PSYONIC + UR5e scene with physical tools.
+[x] Document what runs now, which robot it controls, and what remains unsupported.
+
+Candidate outcomes
+  SimToolReal: runnable, original KUKA iiwa + SHARPA embodiment; evaluated.
+  UniDex: deferred at the user's request; skip gated-model access for now.
+  Its shared representation still requires a validated task-specific adapter.
+
+Native UR5e + PSYONIC continuation
+  [x] Stay on the official UR5e + right-large Ability assembly.
+  [x] Expose six arm + six hand motor targets, named and rate limited.
+  [x] Apply approximate MCP/PIP command coupling to the simulated fingers.
+  [x] Publish joint state, wrist/tool poses, seven link/tool force readings.
+  [x] Add RGB/depth and world-coordinate scene points with camera calibration.
+  [x] Validate movement, reset, invalid-command rejection and stable tools.
+  [x] Save artifacts/robot-interface/validation.json, rgb.png and sensors.npz.
+  [x] Find and strictly load a released Ability actor: DexGrasp-Zero.
+  [x] Connect the actor experimentally through wrist IK and finger coupling.
+  [x] Execute bounded native inference with finite actions/states; no grasp achieved.
+  [x] Enable PhysX self-collision; reject overlapping proposed configurations.
+  [x] Add conservative visible-mesh checks and change the elbow branch after overlap reports.
+  [x] User confirmed the revised static arm pose looks good; resume bounded inference.
+  [x] Complete 600 steps from the accepted pose; start/end overlap checks clear,
+      self-collision enabled. Collision guard blocked 331 proposals; no grasp.
+  [x] Fix whole-robot freezing: keep valid arm/finger groups when another group collides.
+  [x] Regress the fix against the recorded real middle-finger/palm failure.
+  [x] Feed the actor rate-limited applied targets rather than rejected requests.
+  [x] Audit each finger's coupled closing geometry using physical and visible hull shapes.
+  [x] Replace the inspection hand orientation with the upstream Ability initializer.
+  [x] Implement the missing upstream timed lift; also test contact-gated native lift.
+  [x] Test commanded retention: wrist rose about 7.9 cm; hammer stayed on the table.
+      Camera input remained absent and checkpoint weights unchanged.
+  [ ] Validate that checkpoint's preprocessing and closed-loop native control.
+  [ ] Validate grasp contact, linkage dynamics and actuator parameters.
+  [ ] Add construction-tool/workpiece interactions and task success metrics.
+
+Outside this completed phase
+  No new training, fine-tuning, or weight adaptation was performed. Runtime
+  observation/action conversion and nonlearned lift guidance are implemented.
+  No learned grasp or tool-use success has been validated on PSYONIC/UR5e.
+  Powered-tool trigger/motor/workpiece models are not implemented yet.
+
+Previous scope limit (superseded for the native baseline on 2026-11-01)
+The earlier phase did not authorize policy training or policy-weight optimization.
+Runtime kinematic retargeting is authorized by the subsequent user request.
+An incompatible checkpoint is reported as incompatible rather than mapped to
+PSYONIC by padding or reordering arbitrary joint coordinates.
+Successful benchmark playback does not establish powered drilling, cutting,
+screw driving under load, or PSYONIC hardware readiness.
+
+
+KUKA-first SimToolReal hand replacement (2026-11-01)
+  [x] Retain original KUKA arm and replace only the hand with right-large Ability.
+  [x] Add geometric forward/inverse hand adapter; preserve checkpoint weights.
+  [x] Correct imported follower behavior and explicitly initialize physical joints.
+  [x] Validate source observation parity and physical fingertip FK.
+  [x] Run two 600-step frozen-policy tests: measured and virtual tip feedback.
+  [x] Record failure honestly: 0/37 goals, no hammer lift in either valid test.
+  [x] Expose recorded physics viewer on loopback port 8082 and document launchers.
+  [ ] Validate handle enclosure, contact geometry and actuator settings.
+  [ ] Achieve and validate a retained grasp before claiming tool-use transfer.
+
+
+Native UR5e + PSYONIC training (authorized 2026-11-01)
+  [x] Return to UR5e; remove virtual SHARPA coordinates from the new task.
+  [x] Build gravity-enabled single-hammer scene with explicit contact materials.
+  [x] Bound finger curl below the previously observed palm-collision region.
+  [x] Demonstrate commanded hammer retention, with an open-hand negative control.
+  [x] Restore armature omitted by the PhysX MJCF conversion; repeat validation.
+  [x] Pass 400 randomized-action steps and resets across 128 correctly placed replicas.
+  [x] Run two-iteration PPO smoke test; save checkpoints and local metrics.
+  [x] Reload its checkpoint and run another PPO update in a new process.
+  [x] Complete supported-handle PPO: 1,000 iterations, 85.9375% over 256 episodes.
+  [x] Evaluate the smoke-test policy and save physics replay: 0% retained grasps.
+  [x] Report smoke-test scope and provide randomized training/evaluation/resume commands.
+  Training and step-1/2 work are now explicitly authorized. Multi-tool training,
+  powered-tool workpiece dynamics and hardware deployment remain future work.
+
+Parallel root correction: use independent physics parsing and an explicit local
+static anchor per robot. Startup asserts <15mm wrist placement error; measured
+maximum was <1mm across 128 copies. Training refuses non-finite observations.
+
+
+Flat tabletop pickup continuation
+  [x] Remove both support fixtures; add continuous physical tabletop and legs.
+  [x] Reset robot at a fixed raised pose, independent of sampled tool positions.
+  [x] Sample hammer over a 25x30cm reachable area with full planar yaw variation.
+  [x] Expand arm command window and episode duration for approach and pickup.
+  [x] Validate rest support forces, settled tool poses, robot clearance and approach IK.
+  [x] Pass 400 random-action steps and resets across 128 replicas.
+  [x] Evaluate old policy on new task: 0/256 successful pickups.
+  [x] Start 1,000-iteration actor transfer with a fresh critic and optimizer.
+  [x] Finish new training and evaluate table-pickup success on held-out random seeds.
+  [x] Inspect both successes and failures before expanding the reachable workspace.
+  [x] Diagnose table-pressing reward exploitation and failed direct motor exploration.
+  [x] Verify the welded-root Jacobian against manufacturer forward kinematics.
+  [x] Find and physically validate a side pinch; collect 190 successful demonstrations.
+  [x] Train a neural Cartesian reference prior with feedback IK and learned hand commands.
+  [x] Evaluate plain and bounded-residual PPO; retain the stronger imitation policy.
+  [x] Preserve prior checkpoints and provide selected-policy replay/evaluation commands.
+  [ ] Learn robust state-feedback grasp recovery without degrading the reference motion.
+      Secure-grasp follow-up: added per-digit/proximal/palm measurements, secure
+      wrap/all-four metrics, and push/twist/slip tests. Contact-triggered scripted
+      diagnostic held a three-finger wrap for 14s; 7/96 airborne initialized grasps
+      passed four-finger stability. Neither is a learned tabletop-regrasp result.
+      Prepared a resumable overnight curriculum with automatic full-table tests:
+      train-secure-overnight.sh; see SECURE_GRASP.txt. Full transition remains open.
+  [ ] Validate disturbances, unseen tool geometries and hardware actuator calibration.
+
+Continuous pose reaching, stability objective (2026-11-05)
+  [x] Replace finger-count goals with pose progress, task completion and slip/load retention.
+  [x] Keep wrist and finger corrections active throughout; remove fixed-grasp latch.
+  [x] Add upright -> swing -> loaded hold pose goals and explicit per-stage reports.
+  [x] Correct slip velocity for rotation of the wrist reference frame.
+  [x] Add collision-checked overhand reset and preserve pickup-prior compatibility.
+  [x] Validate math, physical reset, checkpoint resume and initial complete warmup sequence.
+  [x] Start automatically supervised extensive training with staged target difficulty.
+  [ ] Assess final 90deg tabletop sequence success on fresh seeds after training.
+  [ ] Add actual tool/workpiece contact and controlled impact experiments.
+
+Long-window continuation (2026-11-05)
+  [x] Extend stage budgets to45/60/90/30s and trial cap to240s.
+  [x] Keep the pretrained pickup motion clock at15s; add physical retry preparation.
+  [x] Allow1s contact-loss grace and recovery from table releases within budgets.
+  [x] Preserve trial IDs/clocks across recovery and instrument no-teleport checks.
+  [x] Validate loading the saved policy with a fresh critic/optimizer.
+  [x] Launch10,000-update continuation automatically; preserve previous checkpoints.
+  [ ] Compare starting/fine-tuned policies under identical longer timing on tabletop tests.
+  The old 85.9% result does not apply to this task. Hardware calibration and
+  powered-tool use remain outside this grasping experiment.

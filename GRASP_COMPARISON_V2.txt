@@ -1,0 +1,131 @@
+2026-11-12 user authorized work on all five methods.
+Scope remains grasp synthesis and robustness, no tabletop acquisition.
+New run: artifacts/grasp-comparison-v2; old completed audit immutable.
+Runner: scripts/run_grasp_comparison_v2.py, resume-safe per completed case.
+Primary controller common to all proposal variants: firm Kp20,Kd.2, per-joint
+1Nm cap, .12rad preload, same operational motor bounds and coupled PIPs.
+Counts include all selected failures. All18 load score plus per-direction
+outcomes, per tool, reset seeds81/82/83. Repeated resets reuse grasps and must
+not be described as independent optimization seeds or inflated data diversity.
+All method-specific proposal compute and warm starts recorded; no claim of
+equal compute or exact paper reproduction.
+DGN: paired fixed candidates plus fresh no-table-energy/free-space synthesis.
+GenDex: released sharp_lift baseline plus released identity preprocessing
+with300 fit updates; reachable-map oracle separates fitting from learned map.
+GraspIt: native AUTOepsilon/volume with prior CONTACT warm starts, explicit
+additional compute, all methods share its firm-controller setting.
+DRO: discovered tool inference was not using predicted palm initialization,
+although the independent exact-distance oracle verified that path. Fixed using
+the checked reconstruction module. First evaluate same old model, then attempt
+new training on non-tool native CONTACT128x6000 teachers in current physics.
+New dataset admits10s retained grasps + measured coupled pose fit; this is
+explicitly a DIFFERENT dataset from prior all6gravity-gated data, not a claim
+that the old stricter admission passed. Gate>=64train,16val,4trainobjects,2val
+objects. If insufficient, no misleading replacement model is trained. Even if
+passed, remain a bounded adaptation study, not published-scale reproduction.
+DexGrasp-Zero: no licensed RaiSim runtime/build located. Use frozen actor as a
+separately labeled PhysX proposal adaptation: fixed airborne object during10s
+proposal stage, export measured feasible six-motor poses, then separate process
+releases gravity under common fixed PD and load tests. No object freezing or
+attachments in scored retention/load trials. This extra proposal adaptation is
+NOT native dynamic policy performance and must not enter a native-method rank.
+Known historical hammerhead grasp rerun as a preselected positive control:
+passed all18 independently cloned loads. Does not establish a useful handle
+grasp or real hardware calibration. GenDex reachable-map control passed8/8
+perturbed fits; exact attainable target MAE0. Tool-map failures remain visible.
+No background processes should be described as finished until completion.json
+and raw evaluation checks confirm actual completion. RESULTS.txt is live.
+
+Protocol amendment BEFORE any main DexGrasp-Zero result (2026-11-12 07:14UTC):
+The frozen-pose exporter remains a diagnostic only. It can turn the actor's
+servo overdrive/compliant posture into penetrating rigid coupled poses and
+loses active policy behavior. It MUST NOT be the native method's score.
+Main native group now uses --airborne-grasp-test:10s fixed-object closure,
+then release object,2s settling and10s active-actor retention. No scripted lift
+or tabletop pickup. Successful measured states restored independently per load,
+with actor observation-reference/target state preserved and actor/wrist active.
+Same firm PD/effort/friction/coupling, but no extra .12rad generator preload.
+Native wrist can move, so mechanical fixed-wrist generator tests and dynamic
+native group remain separate. Frozen weights, no retraining. No claim that
+PhysX/UR5e/coupled commands reproduce native licensed RaiSim performance.
+Initial protocol is preserved as protocol-initial-proposal-diagnostic.json.
+Both DRO reconstruction initializations passed prior exact-distance oracle;
+new palm initialization produced nearly identical tool proposals/penetration.
+It is an ablation/improvement in initialization, NOT a demonstrated root cause
+or fix of prior learned-model failures.
+
+Scoring correction BEFORE the corrected main run (2026-11-12 ~07:19UTC):
+Static retention's clear_all used the variable lifted, which included contact
+support. That silently imposed100% contact coverage in addition to the declared
+90% gate. It now independently checks height/clearance;90% contact and final1s
+stable contact remain explicit. All preliminary physics/loads preserved under
+physics-contact100-diagnostic/ and loads-contact100-diagnostic/, with original
+comparison/RESULTS diagnostics and protocol-before-contact90-fix.json. The
+corrected run uses fresh physics/ and loads/; never mix them. Report field
+retention_criterion_version=contact90-clearance-independent-v2 is required by
+final verification. Native speed diagnostics distinguish pose slip from noisy
+or excessive relative velocities; do not describe every rejection as dropping.
+
+Teacher generation completed:128native CONTACT starts x12non-tools=1536;
+current-physics screening, measured-label audit and conditional training queued.
+Detached supervisor recorded in artifacts/grasp-comparison-v2/launcher.json.
+Known positive control18/18 and reachable GenDex8/8 remain diagnostic controls.
+Useful replay (manual only; no browser opens automatically):
+ ./view-grasp-v2.sh --variant graspit-auto --object hammer --mode loads
+ http://127.0.0.1:8089
+Use --variant dexzero-active for separate active-policy recordings once ready.
+Check live progress:cat artifacts/grasp-comparison-v2/status.json
+Read live results:cat artifacts/grasp-comparison-v2/RESULTS.txt
+
+Velocity-estimator correction (2026-11-12 ~07:29UTC):
+Native diagnostic grasps stayed within0.079/0.203deg of relative orientation,
+but raw end-substep mean angular speeds were0.544/1.674rad/s, disqualifying
+both final stable seconds. Actual100ms recorded-pose maximum angular speeds
+were0.0042/0.0117rad/s. Evidence:controls/native-velocity-estimator-audit.json.
+Use100ms finite differences of wrist-relative tool poses for ALL methods'
+retention and loads. Keep the SAME.05m/s,.5rad/s thresholds,1cm/15deg slip,
+90% contact,10s/5N/.1Nm loads and final1s stable requirement. Raw instantaneous
+velocities remain diagnostics and policy observations; actor behavior unchanged.
+This measures meaningful bounded grasp drift rather than end-substep contact
+velocity spikes. Tested known translation/rotation rates, bounded tiny jitter,
+and rigid co-motion with scripts/test_grasp_stability_window.py.
+All preliminary contact90/instantaneous-velocity results preserved under
+physics-contact90-instant-velocity-diagnostic/ and loads-equivalent; do not mix
+with corrected fresh physics/loads/. Current protocol version2.2; required
+criterion marker contact90-pose-window100ms-v3. Original protocols preserved.
+Native active load smoke on historical hammerhead passed18/18, with policy
+reference reset: diagnostic plumbing ONLY, not a new native grasp result.
+A separate recorded-native-state restore smoke uses mathematically bounded
+window-retention fixtures from actual native recordings; clearly diagnostic,
+never included in method denominators. Main native batches rerun actual policy
+release and use actual recorded reference/target state during all load clones.
+
+2026-11-12 status recovery: supervisor failed12:33UTC reading binary best.pt
+as JSON in post-training condition. Fixed to read status.json; validated best.pt
+with torch.load(weights_only=True), finite model tensors, bestepoch28. Training
+completed100pretrain+200main,244train/91val,0skipped updates, bestheld-out
+distanceMAE.0112762m. Reused completed model; no retraining. Detached supervisor
+resumed; launcher/status hold current PID. First native active pass125/160holds,
+28/160all18: hammer20/32, screwdriver8/32, others0/32. Separate active-policy
+group, not fixed-wrist generator ranking. NewDROphysics/freeDGN/repeats pending.
+
+2026-11-13 completion confirmed: comparison-v2 finished2026-11-12 18:21UTC,
+statecomplete/noerrors,verificationpassed:120physicalcases,11196loadedtrials,
+201finitereplays,5618successfulpeak-loadchecks,297originalfilesunchanged.
+All5methods and3resetseeds completed, including newDRO244train/91val training.
+All18survivors per160/reset: DGNfree8/9/11; GraspIt4/4/3; GenDexstock0/0/0;
+GenDexidentity0/0/0; newDRO0/0/0(3holds/reset); nativeactive28/32/28.
+Nativeactor/wristactive separate group; generatorsfixedtargets/wrist. These are
+adaptedpipeline results with different synthesisbudgets, notnative reproductions
+or functionalhandle-graspqualification. Finalartifacts comparison.json,csv,png,
+RESULTS.txt,verification.json,completion.json,source-archive. No suitejobrunning.
+
+2026-11-16 figure completed: artifacts/successful-grasps-figure-v1/ contains
+five-panelPNG+PDF of actual recorded all18-load survivors: hammer native81/1,
+screwdriver native81/3,drill native83/16,clamp DGNfree83/0,scissors native82/1.
+Snapshot time21.9s native/11.9sDGN inside scored retention; original visual
+meshes referenced into static recorded-world poses for RTX capture, arm/table
+omitted. Directly hiding articulated instances invalidated visual caches, so
+static geometry references used to preserve exact recorded body poses.
+Provenance,crops,hashes,source scripts in selection.json; individual PNGs saved.
+No new training/evaluation; completed comparison results unchanged.

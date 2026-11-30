@@ -1,0 +1,97 @@
+UPDATED TIMING AND RECOVERY: see LONG_WINDOW.txt.
+The timing, training status and resume command below describe the archived
+first run. The current continuation uses45/60/90/30-second stage budgets and a
+240-second trial cap, with physical on-table recovery. Its root is
+artifacts/continuous-pose/long-window-v1/.
+
+Continuous hammer pose reaching: 2026-11-05
+
+Goal: stable, useful control of the hammer, independent of how many fingers touch.
+The sequence is pickup -> upright -> controlled air swing -> hold under load.
+The new task has no finger-count objective, no fixed-grasp latch and no attachment.
+The tabletop, hammer mass, friction, gravity and physical joint limits are kept.
+
+Implementation
+A 142-observation goal-conditioned residual policy receives robot/tool state,
+goal translation/orientation, contact forces, corrected relative slip velocity
+and the current stage. Existing neural pickup and grip policies are frozen warm
+starts. The new residual can adjust wrist and all six hand motors throughout.
+A generic 6D feedback servo maps tool-pose errors to robot wrist commands through
+IK; it never writes object poses or applies supporting forces to the object.
+This adopts the object-pose-reaching formulation. It is not a reproduction of
+SimToolReal's large-scale SAPG/LSTM training configuration.
+
+The initial overhand pose faces the palm down toward the tool (world palm normal
+approximately [0.5,0,-0.866], 60deg tilt). It preserves the pickup wrist branch,
+was checked with conservative geometry against the robot/table/floor, and was
+validated in PhysX. A smooth 3-second orientation adapter connects this reset to
+the pretrained pickup trajectory. No user pose approval is needed.
+
+The old local wrist command windows excluded upright solutions. The new task
+allows the physical wrist joint ranges; physical position, velocity and effort
+limits and self-collision remain enabled. Upper arm command windows remain
+bounded. Hand coupling and actuator calibration are still approximate.
+
+Success and load definition
+- Pickup: lift >=8cm with hand/tool contact after the pickup motion.
+- Upright: position within 2.5cm and orientation within 10deg, held for 0.5s.
+  In the final task the tool's handle-to-head axis points upward.
+- Swing: complete all 12 back/forward/return waypoints, peaking at +/-25deg.
+  Each waypoint requires <2.5cm position and <4deg orientation error for 0.2s.
+  The virtual handle pivot stays fixed. This is a controlled air swing.
+- Loaded hold: 5s upright hold, with roughly 2N horizontal/downward force and
+  0.03Nm alternating torque applied for 3s. No upward support force is applied.
+  Relative tool/hand slip must stay <1cm and <15deg. At least 90% of the loaded
+  frames must meet tracking/stability criteria, with a final stable 1s hold.
+- Any finger/contact pattern can succeed. Actual hammer/workpiece impacts have
+  not been modeled or validated yet.
+
+Training and evaluation
+The extensive run uses 128 parallel environments and 12,000 additional PPO
+updates (~49 million simulated environment transitions):
+  warmup:       2,000 updates, 30deg reorientation and +/-10deg swing
+  intermediate: 2,000 updates, 60deg reorientation and +/-20deg swing
+  full:         8,000 updates, 90deg upright and +/-25deg swing
+Training mixes tabletop starts with saved held states. Held-state results do not
+count as full tabletop successes. Automatic evaluations report each stage,
+drops, goal errors and slip. Final tabletop tests use full targets on seeds805
+and906. Reward is based on new pose progress and task completion; static parking
+near a goal does not earn a perpetual goal reward.
+
+Status and logs
+  tail -f artifacts/continuous-extensive-v1.log
+  cat artifacts/continuous-pose/extensive-v1/supervisor-status.json
+  cat artifacts/continuous-pose/extensive-v1/training-plan.json
+Detailed worker logs: artifacts/continuous-pose/extensive-v1/*-attempt-*.log
+Checkpoint pointer: artifacts/continuous-pose/extensive-v1/latest-checkpoint.txt
+Stage results: artifacts/continuous-pose/extensive-v1/stage-results.json
+Final report: artifacts/continuous-pose/extensive-v1/training-summary.json
+
+The supervisor retries Kit bootstrap failures/stalls and resumes from atomically
+saved checkpoints every 50 updates. It allows one supervisor per output folder.
+Stopping its PID with SIGTERM also stops its own worker process group. To resume
+this exact run if interrupted:
+  ./train-continuous-extensive.sh --checkpoint artifacts/continuous-pose/ppo-v3/model_199.pt
+Keep the same settings/output directory for continuation. Use a fresh --output
+for a different plan. Saved source snapshots and provenance accompany training.
+
+Live visual evaluation of the latest available checkpoint (uses GPU):
+  DISPLAY=:1 ./watch-continuous-hammer.sh
+This tests the FULL 90deg/25deg task even during early warmup, so early models
+may fail. Pass --upright-degrees 30 --swing-degrees 10 to view the warmup target.
+Policy observations use simulator state; camera placement does not affect it.
+
+Initial validation evidence (not a final performance claim)
+- Quaternion/pose geometry tests pass, including a rotating rigid grasp with zero
+  inferred slip and a fixed swing pivot.
+- Frozen pickup/grip weights remain exactly unchanged in the pilot checkpoint.
+- The larger pilot picked up 40/64 tabletop hammers from the new overhand reset
+  but completed 0/64 full 90deg sequences after its short training.
+- A 4-environment warmup integration test completed one whole TABLETOP sequence
+  at 30deg/10deg, including the load hold. This only validates the pipeline; it
+  does not establish reliability or performance at the full task.
+
+Remaining risks
+Full upright reorientation, continuous regrasp and swing retention require more
+learning. Simulation is uncalibrated for hardware, and only one hammer is used.
+No powered tools, nails, striking workpieces or hardware deployment are included.

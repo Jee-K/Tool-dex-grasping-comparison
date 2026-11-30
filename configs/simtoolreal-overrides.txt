@@ -1,0 +1,6 @@
+# Upstream SimToolReal installation guide explicitly requires this post-install override.
+typing_extensions==4.15.0
+numpy==1.26.4
+# The released browser demo uses the current Viser GUI API. Kit's livestream
+# websocket pin is not used by headless physics or this local Viser interface.
+websockets==15.0.1

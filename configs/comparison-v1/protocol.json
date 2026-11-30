@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "seed": 81,
+  "robot": "UR5e + right-large PSYONIC Ability",
+  "asset_manifest": "artifacts/dexgraspnet/assets/manifest.json",
+  "selected_per_tool": 32,
+  "synthesis_methods": [
+    "DexGraspNet",
+    "GenDexGrasp",
+    "DRO-Grasp",
+    "GraspIt"
+  ],
+  "native_policy_methods": [
+    "DexGrasp-Zero"
+  ],
+  "synthesis_execution": "Common unchanged initialized air hold + real tabletop pickup protocols; all planning failures count",
+  "native_execution": "32 episodes per tool; frozen actor, UR5e IK, coupled hand projection; separately reported native-policy transfer",
+  "ranking": {
+    "DexGraspNet": "one best-energy iterate per 32 starts; ascending energy",
+    "GenDexGrasp": "one lowest-energy hand-feasible particle per map, failed maps retained; ascending energy",
+    "DRO-Grasp": "32 latent samples; rank by predicted-distance reconstruction residual before physics; no outcome-based selection",
+    "GraspIt": "32 independently seeded 6000-step SimAnnPlanner searches; best legal energy per restart; rank by energy; failures retained"
+  },
+  "graspit": {
+    "planner": "SimAnnPlanner",
+    "energy": "CONTACT_ENERGY",
+    "posture": "six-dimensional identity eigengrasp / actual coupled motors",
+    "quality_diagnostic": "Ferrari-Canny epsilon, separately from search energy",
+    "starts": 32,
+    "steps_per_start": 6000,
+    "seeds": "71 + object_index*1000 + restart_index",
+    "generation": "generation-v3 with +Y direction and RNG overridden after stock resetPlanner"
+  },
+  "dro": {
+    "dataset": "12 original-scale Isaac YCB general objects; all five tool families excluded",
+    "split": "9 train / 3 held-out non-tool objects",
+    "labels": "64 candidates/object; v2 refines v1 with1500 updates,2000 surface samples,penetration weight800; v3 uses3000 updates,2000 samples,+Y cavity starts,FSR-only contacts,penetration weight800,table weight0. Seed91 generation,191 physics. Pool only v2/v3 10s-retained positives.",
+    "pretrain_epochs": 100,
+    "train_epochs": 200,
+    "learning_rate": 0.0001,
+    "architecture": "released D(R,O) network; emb512 latent64; 512 hand/object points",
+    "checkpoint_selection": "held-out general-object validation only; never tool test performance",
+    "actual_dataset": "19 retained training examples across6 objects;28 validation examples across3 held-out objects",
+    "training_scale": "Small-data Ability adaptation pilot; not full published dataset scale",
+    "label_versions": [
+      "v2",
+      "v3"
+    ],
+    "label_generation_notes": "v1 none retained; v2 dense/high-penetration-weight refinement; v3 +Y cavity starts and FSR-only contacts; only 10s-retained positives used",
+    "pretrain_steps_per_epoch": 32,
+    "pretrain_batch_size": 8,
+    "main_steps_per_epoch": 8,
+    "main_batch_size": 4,
+    "main_sampling": "Random retained training grasps with replacement;32 draws per epoch,6400 draws total",
+    "validation": "All28 retained held-out grasps, fixed prior each epoch, grasp-weighted distance MAE"
+  },
+  "fairness_limits": [
+    "Existing 1.4rad flexion cap retained for same-environment comparison",
+    "Generation compute budgets differ and are reported",
+    "DRO hand-adaptation training is a separate cost; methods are not all zero-training",
+    "Physics evaluation and native-policy transfer belong to separate groups"
+  ],
+  "gendex_correction": "Corrected +Y pad approach; old v1 preserved as historical adapter diagnostic",
+  "generation_budgets": {
+    "DexGraspNet": {
+      "starts_per_tool": 32,
+      "steps": 6000,
+      "surface_points": 2000
+    },
+    "GenDexGrasp": {
+      "maps_per_tool": 32,
+      "particles_per_map": 32,
+      "adam_steps": 100,
+      "learning_rate": 0.005,
+      "object_points": 2048,
+      "hand_points": 1408
+    },
+    "DRO-Grasp": {
+      "latent_samples_per_tool": 32,
+      "constrained_reconstruction_steps": 64,
+      "object_points": 512,
+      "hand_points": 512
+    },
+    "GraspIt": {
+      "independent_searches_per_tool": 32,
+      "annealing_steps": 6000
+    }
+  }
+}

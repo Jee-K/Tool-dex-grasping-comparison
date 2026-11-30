@@ -1,0 +1,147 @@
+Robustness reevaluation COMPLETE2026-11-10
+No new training or grasp generation. Tested72 previously retained grasp states
+with18 independent loads each (1296 trials), preserving225 baseline files.
+Original fixed PD targets/preload/limits, same objects/UR5e/right-large Ability.
+                      Prior holds   Down-g control   All6gravity   All18loads
+DexGraspNet                 8              8              2             0
+GenDexGrasp corrected      17             17              0             0
+GraspIt                    47             43              1             0
+All6pull survivors:GraspIt1 only. All6twist survivors:1 per above method.
+No hammer or drill grasp passed all6gravity directions. Orientation-stable
+survivors were DexGraspNet screwdriver/clamp and GraspIt screwdriver.
+DRO had no retained grasps; native policy had no successful pickups, so neither
+had eligible grasps for this follow-up (robustness unmeasured, not tested0/0).
+All-selected robust qualification remains0/160 per generator; actual tabletop
+pickup stays0/160 for all5 methods. Physical/map-fit distinctions unchanged.
+Six tool-gravity directions, six5N pulls, six0.1Nm twists. Fresh retained end
+state per condition;2s settle+1s ramp+10s peak. <=1cm/15deg relative slip,
+contact>=90%, table clearance and stable final second. Robot remains still;
+gravity test changes TOOL loading direction, not physical UR5e wrist rotation.
+Failures latch; loads removed afterward. Failure can mean bounded slip or
+rotation rather than complete release. Some fail during ramp before full load.
+Controls68/72 retained;4 GraspIt grasps failed the repeat/control test. Condition
+clones also report settle failures explicitly. No full-screen survivor.
+Audit passed:20 method/tool cases,13 actual calibrated physics batches,
+1296 trials, finite replays, actual peak commands verified for passes, removal
+of loads after failure checked; all225 preserved baseline hashes unchanged.
+Results: artifacts/robustness-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,condition-survival.png,candidate-results.json,final-verification.json.
+Protocol/limits/interpretation: ROBUSTNESS.txt. Source archive is separate from
+artifacts/comparison-v1. This finite screen is not proof of arbitrary force
+closure/tool-use readiness, and does not establish native authors' performance.
+Manual replay:
+  ./view-grasp-robustness.sh --method GraspIt --object hammer --condition gravity_pz
+  http://127.0.0.1:8089
+No viewer or training/evaluation remains running. Temporary headless viewer
+was checked and stopped; no desktop browser opened.
+
+Robustness reevaluation of the five-method Ability/UR5e comparison
+
+User observed that single-orientation retention can be an object cradled or
+hooked on the hand. This follow-up tests mechanical retention under changed
+loads. It does not change, retrain or resynthesize any original method.
+
+Status: artifacts/robustness-v1/status.json.
+Runner: ./run-grasp-robustness.sh (resumes completed cases, rejects duplicates).
+Results: artifacts/robustness-v1/RESULTS.txt and comparison.json/comparison.csv.
+Protocol: artifacts/robustness-v1/protocol.json.
+Original artifacts remain under artifacts/comparison-v1 and method run folders.
+
+Eligibility:72 originally retained airborne grasps:8 DexGraspNet,17 corrected
+GenDexGrasp,47 GraspIt. D(R,O) had no retained grasps, so none are eligible.
+DexGrasp-Zero is a separate native-policy group with no successful pickups;
+it has no acquired grasps eligible for this post-acquisition screen.
+Original failures remain failures in all-selected160/method denominators.
+Conditional rates among retained grasps are also reported. Empty eligibility
+means robustness is unmeasured, not that a load test was performed and failed.
+
+Each eligible grasp is cloned independently for18 fresh trials:
+  - Six effective gravity directions: +/-X,+/-Y,+/-Z, magnitude9.81m/s^2.
+  - Six additional5N pull directions, normal downward gravity retained.
+  - Six pure0.1Nm torque directions, normal downward gravity retained.
+All vectors use the world frame. Tool forces/torques act at its COM. For the
+gravity test apply m*(desired_g - normal_g) to the TOOL only. Robot gravity is
+unchanged and the arm remains still. This isolates grasp loading direction;
+it is not an actual UR5e wrist-rotation or inertial-motion benchmark.
+
+Start from the FINAL recorded successful object pose and actual robot joint
+positions, with zero velocities and original fixed arm/hand command targets.
+Keep manufacturer collision geometry, six motor controls/PIP coupling, original
+0.12rad closing preload, conservative1.4rad cap,1Nm hand effort limits, table,
+mass/friction and PhysX1/240s, commands60Hz. No attachments or regrasp actions.
+Two seconds settling, one second linear load ramp, ten seconds peak load.
+The normal downward-gravity condition is a zero-external-load restoration
+control. It tests that the recorded retained state remains physically stable.
+
+Before each tool/method run, independently verify the actual wrench API using
+free objects: measured COM velocity must match (F/m+g)*0.1s within0.05m/s for
+all six gravity directions plus a5N pull; pure torque must induce rotation.
+The smoke calibration passed with maximum linear error~0.000004m/s. Actual
+per-tool calibrations are saved as wrench-calibration.json and must pass.
+Calibration precedes grasp initialization; no trial has mid-run teleports.
+JSON peak_force_n/peak_torque_nm are requested peaks. A failed grasp may
+exceed its slip bound during the ramp before reaching that peak; the NPZ
+records actual commands applied frame by frame.
+
+Pass criteria: successful restoration/settling, relative slip<=1cm and<=15deg
+throughout ramp/hold, all tested frames>2cm above table, contact>=90% of the
+600 peak-load frames, final stable second (<.05m/s,<.5rad/s relative velocity).
+Slip/rotation/clearance failure is latched. Remove external loading after a
+failure to prevent accelerating discarded objects across the scene; retain
+the failure permanently and record actual applied forces/torques each frame.
+Robust-screen survivor must pass ALL18 independently initialized conditions.
+Also report all-six-gravity, all-six-pull and all-six-twist survival separately.
+No outcome-based changes to magnitudes, ranking, candidates or thresholds.
+
+Replay actual recorded physics (manual server, no browser opens automatically):
+  ./view-grasp-robustness.sh --method GraspIt --object hammer --condition gravity_pz
+  http://127.0.0.1:8089
+Choose the original trial and load condition. The display labels fresh starts,
+relative slip, applied wrench, pass/failure, and load removal after failure.
+
+Interpretation: this finite directional/load screen is a stricter retention
+diagnostic, not proof of arbitrary force closure or readiness to hammer/drill.
+No original tabletop pickup becomes successful merely by surviving air loads.
+GenDex failed target-map matches remain failures regardless of physical holds.
+D(R,O)'s tiny adaptation dataset and native-policy transfer caveats remain.
+
+
+2026-11-10 completed audit / current user scope
+The audit finished at 12:16 UTC; no training or evaluation is running.
+User clarified: target grasp synthesis and stability, not tabletop pickup.
+Do not launch further pickup evaluations. Runner defaults to static retention;
+new grasp-only summary: artifacts/grasp-focus-v1/RESULTS.txt.
+Completed audit/source archive remains unchanged under experiment-audit-v1.
+Verified: 201 physical cases, 3660 loaded trials, 297 historical files preserved.
+Corrected primary results (32 attempts x 5 tools, rejected attempts included):
+DexGraspNet 5/160 ten-second holds, 1/160 passes all18 loads (clamp).
+GenDexGrasp 18/160 holds, 0/160 all18, zero qualifying contact-map matches.
+GraspIt AUTO epsilon legacy gains:11/160 holds,0/160 all18.
+Same generation, firm gains/same1Nm joint cap:7/160 holds,1/160 all18.
+That hammer survivor grips the HEAD with all five fingers, not a useful handle
+orientation. Another head/handle-junction grasp passes17/18 and fails +X twist
+with21.5deg rotation. Expanded-flexion firm variant:4/160 holds,0/160 all18.
+DRO old small-data pilot:0/160 holds. Revised general-object teacher proposals
+1536+96 yield only1 qualified training label and0 validation labels; admission
+minimum8train/2val not met, so no replacement model trained. Do not describe
+this as a valid reproduction or a native-method failure. DexGrasp-Zero has no
+comparable initialized-grasp load evaluation and is excluded from this ranking.
+Actual fixes included collider material binding, contact-surface placement,
+union collision geometry, native GraspIt Qhull ABI/quality objective/friction,
+IK fallback coverage, and measured-pose DRO labels. Full details remain above
+and in the completed audit. Different controller/search variants are labeled;
+this is an adapted-pipeline comparison, not exact native paper reproduction.
+Current conclusion: some stable simulated grasps exist, but reliable useful
+hammer-handle grasps are not solved. No new tabletop work or training started.
+
+2026-11-12: user authorized all-five follow-up. Read GRASP_COMPARISON_V2.txt.
+New live artifacts/grasp-comparison-v2, common firm controller, no pickup.
+Prior audit remains immutable. No claim of native reproduction/equal compute.
+
+2026-11-12 current continuation: comparison-v2 protocol2.2 uses contact90 and
+100ms wrist-relative pose speeds for final stability; raw instantaneous velocity
+is diagnostic only. Preserve preliminary scoring variants in diagnostic folders.
+Allfive work is scheduled; current status in artifacts/grasp-comparison-v2/status.json.
+GenDex reachable oracle8/8; known head control18/18; native active load code
+checked both fresh-reference18conditions and recorded-reference6conditions,
+diagnostics only. NewDRO1536teachers generated; filtering/training still pending.

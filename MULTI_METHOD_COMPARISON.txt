@@ -1,0 +1,250 @@
+Robustness reevaluation COMPLETE2026-11-10
+No new training or grasp generation. Tested72 previously retained grasp states
+with18 independent loads each (1296 trials), preserving225 baseline files.
+Original fixed PD targets/preload/limits, same objects/UR5e/right-large Ability.
+                      Prior holds   Down-g control   All6gravity   All18loads
+DexGraspNet                 8              8              2             0
+GenDexGrasp corrected      17             17              0             0
+GraspIt                    47             43              1             0
+All6pull survivors:GraspIt1 only. All6twist survivors:1 per above method.
+No hammer or drill grasp passed all6gravity directions. Orientation-stable
+survivors were DexGraspNet screwdriver/clamp and GraspIt screwdriver.
+DRO had no retained grasps; native policy had no successful pickups, so neither
+had eligible grasps for this follow-up (robustness unmeasured, not tested0/0).
+All-selected robust qualification remains0/160 per generator; actual tabletop
+pickup stays0/160 for all5 methods. Physical/map-fit distinctions unchanged.
+Six tool-gravity directions, six5N pulls, six0.1Nm twists. Fresh retained end
+state per condition;2s settle+1s ramp+10s peak. <=1cm/15deg relative slip,
+contact>=90%, table clearance and stable final second. Robot remains still;
+gravity test changes TOOL loading direction, not physical UR5e wrist rotation.
+Failures latch; loads removed afterward. Failure can mean bounded slip or
+rotation rather than complete release. Some fail during ramp before full load.
+Controls68/72 retained;4 GraspIt grasps failed the repeat/control test. Condition
+clones also report settle failures explicitly. No full-screen survivor.
+Audit passed:20 method/tool cases,13 actual calibrated physics batches,
+1296 trials, finite replays, actual peak commands verified for passes, removal
+of loads after failure checked; all225 preserved baseline hashes unchanged.
+Results: artifacts/robustness-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,condition-survival.png,candidate-results.json,final-verification.json.
+Protocol/limits/interpretation: ROBUSTNESS.txt. Source archive is separate from
+artifacts/comparison-v1. This finite screen is not proof of arbitrary force
+closure/tool-use readiness, and does not establish native authors' performance.
+Manual replay:
+  ./view-grasp-robustness.sh --method GraspIt --object hammer --condition gravity_pz
+  http://127.0.0.1:8089
+No viewer or training/evaluation remains running. Temporary headless viewer
+was checked and stopped; no desktop browser opened.
+
+HISTORICAL SINGLE-ORIENTATION COMPARISON FOLLOWS:
+
+Completed five-method comparison2026-11-08
+UR5e + right-large PSYONIC; hammer,screwdriver,drill,large clamp,scissors.
+32 outputs/episodes per tool; all rejections count.
+                     Initialized air holds    Actual table pickups
+DexGraspNet                     8/160                  0/160
+GenDexGrasp corrected v2        17/160                  0/160
+D(R,O) Ability small-data pilot  0/160                  0/160
+GraspIt!                       47/160                  0/160
+DexGrasp-Zero native transfer   separate group         0/160
+Air holds start already grasped; they are not acquisitions or loaded tool use.
+GraspIt held47, including36 with palm contact>=80% of hold. Contact spread is
+not proof of force closure/load resistance. Table clearance remains a major
+pickup bottleneck (153/160 GraspIt candidates intersect the resting table).
+GenDex physical holds are distinct from requested contact-map matches: strict
+feasible matched holds0/160. Historical reversed-initialization v1 is excluded.
+DRO:100 encoder-pretrain +200 main epochs,19 non-tool training grasps from6
+objects,28 held-out grasps from3 objects. No tool labels;0skipped updates.
+Best epoch189, held-out prior distance MAE.0180869m (baseline.680347m).
+Constrained reconstructed tools fail mostly penetration (135/160); retained
+training data are far below published dataset scale. Do not generalize the
+pilot score to full DRO capability. All5 generations used the audited best.pt.
+Native policy: frozen released Ability (seen-hand) actor, all160 initialized;
+UR5e/coupling/PhysX transfer with documented control/initialization differences.
+A defective measured-target IK diagnostic was preserved and excluded; final
+commanded-joint IK passed live actuator checks before full native evaluation.
+All45 method/tool/protocol cases audited;96 old baseline file hashes unchanged.
+Suite and training/evaluation processes have completed; no viewer is running.
+Results: artifacts/comparison-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,comparison.pdf,dro-training.png,protocol-audit.json,
+adaptation-audit.json,contact-patterns.json and source-archive/manifest.json.
+Guide: GRASP_COMPARISON.txt. Replay (manual):
+  ./view-grasp-comparison.sh --method GraspIt --object hammer
+  http://127.0.0.1:8088
+All five methods and rejected trials can be selected. Viewer uses recorded
+physics, not animation from optimized poses. Cameras do not affect the methods.
+
+HISTORICAL IMPLEMENTATION/PROGRESS NOTES FOLLOW:
+
+Five-method Ability/UR5e comparison: active2026-11-08
+
+User authorized setup, required D(R,O) adaptation training on non-tool general
+objects, evaluation and comparison of all five methods. Do not substitute the
+previous hammer PPO. Preserve all raw baselines and failed adaptation passes.
+Read OFF_THE_SHELF_COMPARISONS.txt including its new direction-correction note.
+Pinned scope/ranking/budgets: configs/comparison-v1/protocol.json.
+
+Grasp generators: DexGraspNet, GenDexGrasp, D(R,O) Grasp, GraspIt.
+Native feedback actor: DexGrasp-Zero, separate results group, no retraining.
+Shared assets/robot/physical protocols unchanged;32 outputs or episodes/tool.
+Keep geometry/IK/path failures in denominators. Learned target-map failures
+are distinct from physical retention. Camera images are not policy inputs.
+
+DexGraspNet: original completed baseline preserved (8/160 initialized holds,
+0/160 actual table pickups). No pad-normal initializer flag is used.
+GenDexGrasp: preserve historical v1 (2/160,0/160), but its adapter approach
+used -Y whereas manufacturer FSR/palm geometry faces +Y. Corrected adapter
+is implemented. MUST run generation-v2 and benchmark-v2 before final comparison.
+Same frozen contact-map files/weights and default fitting budget are retained.
+Direction audit: artifacts/ability-pad-direction-audit.json.
+
+GraspIt: official qt5 commit de64377541c4b4b2987c72d0a17c02464f9c7095,
+built from source. Only compatibility include-path flag added. Verified exact
+manufacturer DH/FK conversion (<1.2e-8m position error across32 random poses).
+Six motor posture coordinates; PIPs coupled, four MCP>=.05rad for the exact
+linear branch. SimAnnPlanner, CONTACT_ENERGY; Ferrari-Canny epsilon diagnostic
+under native GraspIt material defaults, not ranking.32 independent6000-step
+restarts. Isolated processes avoid legacy/Qhull state crashes; planner pose
+is saved before optional wrench-quality computation. Failed search retained.
+IMPORTANT: stock resetPlanner reseeds from wall clock. Seed must be overridden
+AFTER reset. Two repeated1000-step tests matched poses/scores exactly.
+Current corrected/fixed-seed generation: artifacts/graspit/generation-v3.
+Earlier generation-v1/v2 are setup diagnostics, not final comparison results.
+
+D(R,O): official vendor/DRO-Grasp repository pinned. Actual six-control FK,
+512 labelled surface points, manufacturer URDF/mesh exports and link annotations
+at artifacts/dro-grasp/ability-model. Released full architecture: emb512,latent64.
+Training script: train_dro_ability.py. Intended100 encoder-pretrain epochs,
+200 main epochs, Adam1e-4, released distance/KL/SE3/normal-depth losses.
+Numerical angle clamp avoids undefined acos derivatives. No tool data.
+General YCB assets:12 original-scale containers,banana,bowl,mug,wood/foam blocks.
+Split:9 training objects; tuna can,banana,foam brick held out for validation.
+Only physically retained ten-second grasp labels enter training.
+Teacher v1:64x12 starts,3000 DexGraspNet updates,512 samples;0 retained.
+Teacher v2:refine v1,1500 updates,2000 samples,w_pen800;5 retained (tuna1,
+gelatin1,bowl1,mug2). Too few to constitute a useful trained baseline.
+Teacher v3 active:structured generic +Y cavity starts, real FSR-only contact
+candidates,3000 updates,2000 samples,w_pen800,table penalty0; physics validation
+follows. No learned teacher/tool labels. This changes only label generation,
+not the preserved DexGraspNet tool baseline. Keep every attempt/provenance.
+Main training smoke passed forward/backward for encoder and full loss; smoke
+weights are explicitly barred from benchmark inference.
+Inference script generate_dro_psyonic.py uses released distance/multilateration/
+SE3 projection, then64 constrained damped-Gauss-Newton iterations through actual
+coupled FK (adapted reconstruction solver), ranking by anchor residual.
+
+DexGrasp-Zero: existing released Ability actor/weights, no fine-tuning. New
+batch controller uses184 GT state/mesh/contact inputs,16 actions; ten simulated
+finger targets project to six coupled controls, free wrist through verified
+analytic UR5e Jacobian. Batch FK/Jacobian independently matched prior finite
+Differences (<1.3e-7 pose,<4.1e-6 Jacobian error). Native evaluation script is
+being smoke-tested. Same PhysX dt1/240 and60Hz command loop (release100Hz).
+12s grasping +3s latched12cm lift guidance +10s hold; actor remains active.
+Separate transfer group, near-object upstream initialization, all IK failures
+count. Robot/table guard, physics tool contact. No claim of RaiSim reproduction.
+UV launcher needs torch-geometric2.7.0 and urdf-parser-py0.0.4 overlays.
+Import pxr ONLY after Kit launch, to avoid loading pip USD ahead of Kit USD.
+Extra thumb-metacarpal contact sensor needs initialization after scene ready.
+
+Outstanding: complete D(R,O) valid data/training; corrected GenDex generation/
+physics; GraspIt physics; native actor smoke/full five-tool evaluation; combined
+report, source archives, replay command and final audited counts. Do not report
+only setup as completed performance evaluation. No desktop browser is requested.
+
+Progress update10:04UTC: teacher v3 complete,42 retained. Pool v2+v3 gives
+19 training grasps across6 objects and28 validation grasps across3 held-out
+objects. labels-ready.json passed; this is explicitly a small-data pilot.
+Dataset-only extraction passed after adding missing Rotation import. Labels
+use retained final object-relative wrist poses and successful preloaded
+commands (not unpreloaded initial optimizer poses). Validation now snapshots
+both CPU and CUDA RNG so the released CPU-sampled prior is fixed for selection.
+Corrected GenDex generation-v2 is running under suite supervisor PID349106.
+Fused aligned query + STOCK cdist penetration passed all pair/loss/gradient
+checks on all5 tools. Keep stock penetration to preserve float32 near-tie order.
+Corrected GraspIt generation-v3 completed all5 tools. v1/v2 are diagnostics.
+Native policy smoke2env x30steps passed live observations/actions and FK checks.
+Main native benchmark still pending. Native extra contact sensor late-init fixed.
+Unused fallback GraspIt general-object label generation PID351213 was stopped
+after19+28 real labels became ready; partial artifacts are not used for training.
+Combined viewer script/launcher created, headless render checked, test server
+8098 stopped. No desktop browser opened. Report script created and suite stage
+appended; report currently partial. See artifacts/comparison-v1/status.json.
+Suite stages file is re-read BETWEEN stages; no changes to current-stage fields
+while it runs. Root must still finish/audit all stages, update ledgers/docs and
+source archives, and report actual final counts. Do not finish merely as queued.
+
+Update10:32UTC: corrected GenDex complete17/160 air,0/160 pickup;0strict
+map matches. GraspIt complete47/160 air,0/160 pickup. Shared audits pass.
+Native first hammer run diagnosed an adapter control defect: resetting each
+arm target to measured q plus a tiny IK increment loses the PD offset under
+gravity. Preserve it as benchmark-measured-target-diagnostic, not final native
+comparison. Suite stopped349106, adapter now integrates IK in commanded joint
+coordinates. Live2env/full25s test at commanded-ik-check is running before
+restarting suite. No learned weights changed. D(R,O) main training still queued.
+
+Update10:35UTC: native arm control live check passed, both wrists rose~8.8cm
+with actual PhysX actuators; neither picked up hammer. arm-control-check.json
+passedTrue. Full five-tool native benchmark restarted under suitePID366733.
+Native report now records arm_control; final audit requires commanded-joint
+integration, strict frozen weights and1500steps. Defective-adapter diagnostic
+is excluded. GenDex17/160, GraspIt47/160 air; both0pickup unchanged.
+
+Update10:44UTC: final native hammer/screwdriver/drill each0/32, all32 initialized.
+No frozen weights changed. Remaining clamp/scissors running. D(R,O) main
+validation now covers ALL28 held-out examples, fixed prior, with baseline MAE
+recorded before main training. New all-validation smoke queued before main.
+Combined report audits passed on completed results and now includes descriptive
+contact patterns (>=80% of hold), explicitly not force closure/load resistance.
+Replay launcher supports --method and --object. GraspIt held47/160 (36withpalm).
+
+Update10:58UTC: native frozen transfer complete0/160 pickups,160initialized,
+all5tools. Combined protocol audit now35cases passed,10DROcasespending.
+DRO encoder100epochs completed; main84/200,finite0skips,bestval~.0202m.
+Keep full planned200epochs then generate/evaluate best held-out checkpoint.
+Main pretrain32updates/epoch batch8; main8updates/epoch batch4 with replacement.
+All28validation examples used each epoch. No tool-test model selection.
+GraspIt headless replay screenshot verified and savedviewer-check/graspit-hammer.png;
+temporaryserver372029 stopped. No desktop browser/viewer remains.
+Remaining full suite: training -> DRO generation ->10physicscases -> report ->
+figure -> archive. Root must stay until done, fix any failures, update final
+docs and rerun archive after doc edits. PID366733 supervisor,371352training.
+
+
+2026-11-10 completed audit / current user scope
+The audit finished at 12:16 UTC; no training or evaluation is running.
+User clarified: target grasp synthesis and stability, not tabletop pickup.
+Do not launch further pickup evaluations. Runner defaults to static retention;
+new grasp-only summary: artifacts/grasp-focus-v1/RESULTS.txt.
+Completed audit/source archive remains unchanged under experiment-audit-v1.
+Verified: 201 physical cases, 3660 loaded trials, 297 historical files preserved.
+Corrected primary results (32 attempts x 5 tools, rejected attempts included):
+DexGraspNet 5/160 ten-second holds, 1/160 passes all18 loads (clamp).
+GenDexGrasp 18/160 holds, 0/160 all18, zero qualifying contact-map matches.
+GraspIt AUTO epsilon legacy gains:11/160 holds,0/160 all18.
+Same generation, firm gains/same1Nm joint cap:7/160 holds,1/160 all18.
+That hammer survivor grips the HEAD with all five fingers, not a useful handle
+orientation. Another head/handle-junction grasp passes17/18 and fails +X twist
+with21.5deg rotation. Expanded-flexion firm variant:4/160 holds,0/160 all18.
+DRO old small-data pilot:0/160 holds. Revised general-object teacher proposals
+1536+96 yield only1 qualified training label and0 validation labels; admission
+minimum8train/2val not met, so no replacement model trained. Do not describe
+this as a valid reproduction or a native-method failure. DexGrasp-Zero has no
+comparable initialized-grasp load evaluation and is excluded from this ranking.
+Actual fixes included collider material binding, contact-surface placement,
+union collision geometry, native GraspIt Qhull ABI/quality objective/friction,
+IK fallback coverage, and measured-pose DRO labels. Full details remain above
+and in the completed audit. Different controller/search variants are labeled;
+this is an adapted-pipeline comparison, not exact native paper reproduction.
+Current conclusion: some stable simulated grasps exist, but reliable useful
+hammer-handle grasps are not solved. No new tabletop work or training started.
+
+2026-11-12: user authorized all-five follow-up. Read GRASP_COMPARISON_V2.txt.
+New live artifacts/grasp-comparison-v2, common firm controller, no pickup.
+Prior audit remains immutable. No claim of native reproduction/equal compute.
+
+2026-11-12 current continuation: comparison-v2 protocol2.2 uses contact90 and
+100ms wrist-relative pose speeds for final stability; raw instantaneous velocity
+is diagnostic only. Preserve preliminary scoring variants in diagnostic folders.
+Allfive work is scheduled; current status in artifacts/grasp-comparison-v2/status.json.
+GenDex reachable oracle8/8; known head control18/18; native active load code
+checked both fresh-reference18conditions and recorded-reference6conditions,
+diagnostics only. NewDRO1536teachers generated; filtering/training still pending.

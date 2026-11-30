@@ -1,0 +1,73 @@
+Long-window policy continuation: 2026-11-05
+
+No training from scratch is required. The142-observation/12-action policy is
+loaded from artifacts/continuous-pose/extensive-v1/full/final.pt. A fresh critic
+and optimizer adapt to the changed horizon/recovery rules; policy weights and
+normalization are reused. Gamma is0.997. Old checkpoints remain preserved.
+
+New stage budgets (simulated seconds)
+  Pickup:45
+  Upright:60
+  Swing:90
+  Hold:30, comprising5s settling +20s external load +5s final observation
+  Overall trial cap:240
+Stages advance on reaching their goals. Stage budgets are cumulative across
+recovery attempts within a trial, and do not restart endlessly.
+
+The pretrained pickup trajectory keeps its15s clock and original motion speeds.
+If an attempt cannot lift, the robot physically retreats/reapproaches, then
+restarts that motion clock. After a held tool loses contact for1s, the same
+recovery is available. A tool landing on the table is not an immediate failure.
+A genuine fall below the table or departure from the reachable workspace ends
+the trial, as do exhausted budgets. Pickup/recovery share the45s pickup budget.
+
+Recovery opens the fingers, lifts the wrist away, returns to the preferred
+palm-down home, waits for the actual tool to settle, and replans its pickup
+context from the observed tool pose. No object pose, robot joint state, global
+episode clock or episode ID is reset during a recovery. Load/higher-stage
+attempts restart after reacquisition; bonuses for previously reached milestones
+cannot be farmed repeatedly. This robot retreat is explicitly programmed; the
+existing learned pickup and pose/finger corrections remain active outside it.
+
+Training
+10,000 additional PPO updates,128 environments,32 rollout steps/update (~41M
+simulated transitions), directly fine-tuning the full90deg upright /25deg swing
+task. Checkpoints are saved atomically every50 updates. The supervisor handles
+Kit startup retries and resumes interrupted work. It will also evaluate the
+starting policy with the SAME new timing, separating the benefit of more time
+from additional learning. Final full-tabletop tests use seeds805 and906.
+Training mixes held and tabletop starts; their evaluation results stay separate.
+
+Monitor
+  tail -f artifacts/continuous-long-window-v1.log
+  cat artifacts/continuous-pose/long-window-v1/supervisor-status.json
+Detailed log: artifacts/continuous-pose/long-window-v1/train-full-attempt-*.log
+Final report: artifacts/continuous-pose/long-window-v1/training-summary.json
+Checkpoint pointer: artifacts/continuous-pose/long-window-v1/latest-checkpoint.txt
+
+Resume the exact run after interruption (do not start a second copy):
+  ./finetune-long-hammer.sh
+Use a different --output for a different run plan. Stopping the supervisor PID
+with SIGTERM also stops its own worker. PID file:
+  artifacts/continuous-long-window-v1.pid
+
+Watch the latest policy with new timing and recovery:
+  DISPLAY=:1 ./watch-continuous-hammer.sh
+The replay exporter uses true episode IDs, so a recovery is not mistaken for an
+episode ending. New recordings include recovery mode and the pickup motion clock.
+Use --timing-profile legacy to reproduce the original short-time/drop rules.
+
+Validation
+- Timing contracts verified:2700/3600/5400/1800 stage steps,14400 overall, while
+  the pretrained pickup motion remains900 steps at60Hz.
+- Physics test released a tool onto the table by opening fingers, tolerated the
+  old0.1s gap, entered recovery and physically returned to a reapproach pose.
+  The trial ID stayed unchanged; instrumented object-pose writes and robot-state
+  teleports were both zero. See long-window-check/recovery-validation.json.
+- Existing checkpoint loaded into the revised task and completed a3-update
+  actor-transfer training smoke test. Full success under the new timing has not
+  yet been established. More time is an opportunity, not evidence of success.
+
+Stable grip remains the objective. There is no finger-count reward or wrist
+latch. The swing is in free space; actual hammer/workpiece impacts and hardware
+calibration remain future work.

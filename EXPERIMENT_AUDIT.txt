@@ -1,0 +1,407 @@
+Active experiment investigation2026-11-10
+User explicitly authorized a few hours of autonomous investigation, fix demonstrated
+experiment problems, rerun affected methods (possibly more trials), evaluate and
+show results. Do not stop at plans, setup or queued jobs. No subagents allowed.
+Prior task comparison/robustness complete; preserve their raw artifacts/sources.
+See AGENTS.md, OFF_THE_SHELF_COMPARISONS.txt, ROBUSTNESS.txt.
+
+Findings proven so far:
+- Actual PhysX collider surfaces match optimizer meshes within~8.5e-8m.
+  Original geometry/FK coordinate mismatch is NOT supported.
+  artifacts/experiment-audit-v1/scene-audit-proxies/audit.json.
+- REAL BUG: native_grasp_task material binding used ordinary Usd.PrimRange,
+  missing instance-proxy mesh colliders. Finger/palm meshes resolved friction1.0;
+  tool meshes were unbound, although reports claimed0.8. Only wrist cylinder
+  got explicit0.8. Fixed by strongerThanDescendants physics-material binding
+  on Robot and Hammer ancestor roots BEFORE sim.reset. Confirmed all12hand+
+  5hammer colliders now0.8: scene-audit-fixed/audit.json.
+- Original coupling formula matches manufacturer MJCF/Python example exactly.
+  It remains a software target approximation, not a physical linkage constraint.
+- D(R,O) oracle roundtrip test passed19/19 known feasible labels, both old random
+  initialization and palm-based initialization; max point RMSE~1e-8m. No basic
+  distance/multilateration/SE3/reconstruction coordinate bug demonstrated.
+  dro-oracle/report.json. New dro_reconstruction.py helper and oracle test only;
+  original generation code remains unchanged so far. Old19-label model is tiny.
+- Native simulation uses low hand Kp2, damping.1, effort1Nm and arbitrary1.4rad
+  flexion cap; manufacturer rangesfinger1.74/thumb1.91. These are protocol/model
+  choices, not yet proven implementation bugs. Controlled ablations running.
+- Official DGN Isaac validator uses hand drive stiffness1000. Our current
+  low-gain positional grasp execution is not paper-native validation.
+- GraspIt originally CONTACT_ENERGY does not guarantee secure/form-closed grasps;
+  official GUIDED_AUTO_GRASP_QUALITY_ENERGY/STRICT_AUTO_GRASP_ENERGY available.
+  Need consider faithful quality-guided planner variant if reference control
+  demonstrates intended effect. Do not pretend contact-energy baseline was full
+  force-closure GraspIt performance. Sources vendor/graspit/src/EGPlanner/energy.
+
+Core changes already made (original copied BEFORE editing):
+- scripts/native_grasp_task.py importsos; fixes ancestor material binding bydefault.
+  Env GRASP_LEGACY_MATERIAL_BINDING=1 reproduces old skipped-proxy binding.
+- Env GRASP_CONTROL_PROFILE enumlegacy(default),firm,firm-full.
+  legacyKp2,damping.1,1.4cap. firmKp20,damping.2,SAME1Nm effort,1.4cap.
+  firm-full samegain20/1Nm but manufacturer ranges. Spec records parameters.
+  No default gain/range change yet; only material binding fixed bydefault.
+- Old source versions in artifacts/experiment-audit-v1/original-sources.
+  Source/results snapshots original-result-hashes.json. Existing raw baseline
+  files and original source archives untouched. Repository files were already
+  untracked; use original-sources diff for concrete review, not git diff alone.
+
+ACTIVE GPU JOB:
+- Detached scripts/run_grasp_closure_audit.py supervisorPID441254.
+- Status artifacts/experiment-audit-v1/closure-ablation/status.json.
+- Log artifacts/experiment-audit-v1/closure-supervisor.log.
+- Four paired variantsold,fixed-material,firm,firm-full on identical stored
+  successful states. Cases:pudding_box (non-tool training-object control,4old
+  successes from teacher-physics-v3), then DGNclamp1, then GraspIt hammer8.
+ 18freshloadconditions each (same as robustness-v1). Allphysicaltorquecaps1Nm.
+- First old/pudding run manuallycompleted under /closure-ablation/old/pudding_box
+ 14/72conditionspassed; runner skips it. Currentfixed-material/pudding running.
+- New driver scripts/evaluate_grasp_control_ablation.py is a copy of immutable
+  old robustness worker plus profile/material/baseline/manifest CLI options and
+  extra execution_parameters/initialization.npz output. No new training.
+- Runner serializesGPU, retriesIsaacstartup crashes4times. Must monitor/fix,
+  don't launch anotherGPUphysics/training job concurrently. CPU oracle done.
+
+Pending investigation/work to complete:
+1. Finish paired closure ablations and analyze control repeats, all6gravity,
+   all18loads; distinguish material correction from controller/range tuning.
+2. Quantify actual PIP/MCP coupling deviations in existing loaded trajectories.
+   Explore OPTIONAL physical PhysXMimic coupling only with independent sweep
+   validation, not silently. PhysxMimic equationqA+G*qB+offset=0, choose
+   G=-1.0585, offset=-.72349796 (check USD offset units!). Passive PIP actuators
+   must not double drive. Manufacturer linear clip lower needsMCP>=.041.
+   Original schema docs https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/dev_guide/schemas/physxschema.html.
+3. Faithfulness auditGenDex and nativeDexZero originalobservations/control.
+   DexZero source AbilityTest~12700-13600 Environment.hpp. Rawobs no normalization
+   is correct (CSVmean0,var1; originalobserve raw). Beware changing fields without
+   source evidence. Frozenactor unchanged. Nativecontrol had earlierIKbug already
+   corrected priorcomparison; seeexistingledgers. No originalRaiSim license yet.
+4. Rerun full affected method evaluations in NEW directories, not old outputs.
+   Material-only matched rerun required. If firmprofile supported by non-tool
+   control, show its results separately as execution ablation. More trials/new
+   GraspItquality objective may improve meaningful comparison; predeclare budgets.
+5. D(R,O) labelcount could grow by revalidating existing non-tool768 teacher-v3
+   candidates under corrected/calibrated execution, WITHOUTtools; retrain same
+   100/200network with larger accepted dataset if materially larger. Old19-label
+   result explicitlypilot, not fullmethod. Existing train script supports
+   --label-versions (paths teacher-generation-VERSION,teacher-physics-VERSION).
+   Can symlink new teacher-generation-v3-corrected to originalread-only generator
+   and write new physicalreports; avoid overwriting oldteacher labels/weights.
+6. Final common robustness rerun on newly retained candidates, report adapter
+   and execution corrections separately, allfailuresdenominators, archiveexact
+   sources/protocol/hashes, manualreplay without openingdesktopbrowser.
+7. Updateledgers and provide final results, honest remaining external/model
+   limitations. User returns in hours; keepworking until concretecomplete.
+
+Other resources:
+- Existing geometry-derived full-wrap positivecontrols: artifacts/secure-grasp/
+  geometry-4.json,geometry-5.json,geometry-6.json; power-grasp-validation-1 had
+  18/96holdsuccess and7all4fingers. Need convert legacyhammerorigin to current
+  centeredasset via mesh_origin_offset before using. Those are diagnostics,
+  not off-the-shelfmethod results. Useful to test hand/controller capability.
+- Read primarySDK locally; toolsweb searches doneofficialmimicdocs,GraspItmanual.
+- No viewer/browser open. GPU initiallyonlyDCV3265. Pinned .venv-dexgraspnet
+  optimization + lockedIsaacLab python.sh. Currentruntime date2026-11-10.
+
+Update01:04UTC:
+MORE PROVEN ERRORS/FIXES:
+- Raw tactile-site centers2-6mm INSIDE collision hulls were appended asDGN
+  contactsurfacecandidates. Fixed PsyonicHand to project them onto actual skin.
+  Newcontact-surface-check passed, maxFSRsurfaceerror<1e-6m; uniformproximal
+  pointnumericprojectionerror4.5um tolerated<10um. Originalsitesignedaudit saved.
+- Concatenatedoverlappingobjectcolliderparts had wronginside sign~0.5-4.6%.
+  AddedConvexUnionDistance and exact convexhalfspace sign inMeshDistance.
+  Correctedall50kpointtests now0mismatch; union-sign-check.json passed.
+  Also originaldistance/normalgradient andcoupledFK tests passed afterfix.
+  OriginalTorchSDFsource admits approximateclosest-normal sign; this backend
+  correction is a geometrysemanticsimprovement, originaloptimizerenergyunchanged.
+- GraspItQhullCRASHROOTCAUSE: FindQhull.cmake forced-Dqh_QHpointer against
+  Ubuntu libqhull.so exporting qh_qhSTRUCT. GDB crashedsigsetjmp addr0x788,
+  qh_qh interpretedNULL. PatchedFindQhull optionQHULL_USE_QHPOINTERdefaultOFF.
+  ModernQhull also needs qh NOerrexit=False aftersetjmp; patchedgws.cppboth
+  calls andCollision/collisionInterface.cpp. Rebuiltvendor/graspit/build fully.
+  Directreference nowexits0computesquality (its limitedposesnotFC), no crashes.
+  Guidedqualitysearch nowproducespositiveepsilonAbilitygrasps: hammer7/64,
+  screwdriver2,drill7,clamp9,scissors4. BeforeABIrepair0becausequalitycrashed!
+  FailedABIqualityrunpreservedasgraspit-quality64-qhull-abi-diagnostic.
+- NewC++batch wrapper supports energy-typearg, arbitraryDOFcount, optional
+  steps0directautoclose. Newbuild at experiment-audit-v1/graspit-batch-build;
+  diagnosticnewerbinarygraspit-reference-build. Bothlinkfixedlibgraspit.
+- SeparateAbilityautoclosemodelcopygraspit-model-auto sets thumbCMC default
+  closingvelocity-1 (MCP+1). OriginalCONTACTmodel/datauntouched.
+- Generatornewflags --energy-type,--binary,--model,--initialize-from,
+  --require-positive-epsilon. Newquality64 usesall32OLD GENERATEDposes (not
+  physicsselected) plus32seeded5mm/10degjitters,1000guidedsteps, sourceAutoGrasp
+  closure. Failed/unknown/nonpositiveepsiloncountfail, no physics-based selection.
+
+CLOSUREABLATIONDONE:
+old/fixed-material/firm/firm-full eachtestedpudding4,DGNclamp1,GraspIthammer8.
+Clampfails16/18old+material-only, passes18/18firm andfirm-full atSAME1Nmcap.
+Puddingnoall18inanyvariant; firmworse13vs16conditions, so no blanketgainfix.
+Hammernoall6gravityinanyvariant; individual28old,29material,34firm,33full.
+No defaultgain/rangechange; onlymaterialdefaultfixed. Sourcepredeclaredprofiles.
+PIPactualnominalcouplingerrorsmedian~.1-.5deg,max~5deg; physicalmimicnotimplemented.
+
+ACTIVE MAIN GPU SUITE PID447622:
+ scripts/run_experiment_audit.py ->configs/experiment-audit-v1/stages.json.
+ Statusartifacts/experiment-audit-v1/status.json. Stagesre-readbetweenjobs.
+ Firststagewaitedclosureauditcompletion. Currentlymaterial-physics-dro-grasp
+ (orchecklive); DGN/GDX/GraspIt matched32candidate/material-onlyrerunsprogress.
+ Outputmaterial-corrected/<family>. Native runner now--outputCLI toavoidoldpath.
+ Then native, GDXhammer300iterations, DGNpad64generation6000 and64physics queued.
+ Newpad64generationwaitsgatedunion-sign/contact-surfacecheckspassed.
+ Needappendfurtherstages/newdata/robustness/finalreport; rootmustmonitorfinish.
+ Do NOTparallelizeGPUheavyjobs. CPUGraspitgenerationparallelwasfine.
+
+CPUquality64all5 COMPLETE afterfixedQHull atgraspit-quality64. Sourcegeneration
+ budgets64starts,1000guidedrefinementsteps,warmstartold32+32jitters,seed71+i*1000.
+ Needphysicsair/tableandrobustnessevaluationnotdoneyet. Theirstrictgeometry0
+ mostlybecauseTABLECOLLISION; forceclosureposesareairgrasps, unlikeacquisition.
+ ConsideraddingnativeGraspIttableobstacle(beforegeneration), predeclaredtable-
+ awarevariant. Existingfree-spacequality64isvalidseparateairbaseline.
+ Needactualpositive-referenceplannerbudget0/4FCBarrettmugbutcomputedno-crash;
+ nativepositiveAbilityepsverifiedaftermismatchfix, cannotconcludenativeauthorsbad.
+
+Pendingnewdata idea: generate128quality-guidedgeneralgrasps/object for12YCB
+ non-tools withproperlibrary/skin. CPU4atonce; sourcewarmstarts teacher-v3all64
+ (notphysicsselected)+64jitters. Train/testobjectsplitfixedold9/3,toolsneverused.
+ PhysicalfiltershouldnowrequireALL6gravity directions, NOT singleholdonly:
+ old19labels were mostlycradles, bad forlearningrobustgrasps. NativeDROdataset
+ usesphysicallyfilteredgrasps; this is a major protocol weakness toaddress.
+ Usefixedmaterial+firmprofilefornewdataphysics, thennewDROcheckpoint if>=8train
+ and>=2val retained, elsemarkinsufficientdatahonestly. Do notweakenvalidation.
+ Need implementnewgenericgravity-onlyrobustdriver andteacherphysicsfilter.
+ Onlyablationdriver supports--baseline,--asset-manifest,--profile currently;
+ stilltestsall18. Originalrobustdriverunchanged; preservesoldsourcearchive.
+
+Sourceauditsnative:
+- GenDex sourcevalidation friction10,bothhandstiffness/damping400,object
+  damping10/100; DGNnativefriction3,stiffness1000. Ourphysicalregime.8/Kp2
+  substantiallydifferent. Notabuginmethod; reportseparately, don't claimnative
+  reproduction. GenDex100stepobjective+gradmatchesoriginalalreadyverified.
+- DexZerooriginalAbilityURDFmimicincludes4PIPs yetactionDim16/activePdgains
+  implyindependent10fingeractions; projectionto6hardwarecontrolsnecessarybut
+  changesdynamics. RawobsnormalizationcorrectCSV0/1. Nearestdisplacementframe,
+  handcenter,184features,FKchecked; no newclearcodingbugfoundyet. NativeRaiSim
+  fullreproductionneedsexternallicense; don'tmisrepresenttransfer0asmethod0.
+- TorchSDFofficialsourceclonedvendor/TorchSDF(wrc042 URL). Normalatcontact
+  isgradient-offset normalization; ourzero-distance behavioralsosourceapprox,
+  no newnormalfallbackchangejustified. Don't changetoarbitraryfacenormals.
+
+Needkeepcommentaryupdates<=60s. Userawayhours; persist throughmain/finalaudit.
+
+RESUMED 2026-11-10 ~09:00 UTC:
+Original eight-stage GPU suite completed 02:16 UTC, general-quality128 CPU
+teacher completed12/12. All original material-corrected32-start trials done:
+air holds DGN8,GDX18,GraspIt50,DRO0; native pickup0; all tabletop pickups0.
+DGN corrected union+surface contacts 64-start generation/physics complete:
+7/320 air holds (hammer4,screwdriver1,drill0,clamp0,scissors2),0 pickups.
+Manufacturer-range GraspIt FK32randomstates passed (position1.2e-8m);
+manufacturer-range variants prepared but NOT used in primary matched suite.
+DRO measured-label dataset-only check completed47labels,0fitrejections.
+
+Active follow-up PID483711, scripts/run_audit_followup.py (resume-safe logs,
+followup-status.json). Repaired quality64GraspIt physics first, then18load
+robustness on all material-corrected retained states plus DGNpad64 andquality64.
+Then128-start x12non-tool quality-guided teacher PhysX with firm gains (same
+1Nm effort cap, legacy joint range), six-gravity screen, label admission to
+teacher-physics-v4. Preserved source generation via teacher-generation-v4 symlink.
+Only if >=8train and>=2held-out robust labels: train100encoder+200mainepochs
+newDRO, generate/evaluateall5, robustness onretained. Otherwise mark insufficient
+robustlabels without weakening gate. Actual measured coupled-posture labels,
+fitreject at2mmRMSE or5mmmaxpoint error. Original19labelpilot remains untouched.
+Stale old replayserver436152 terminated, no browser opened.
+New viewers accept --benchmark-root; no originalviewer behavior changed.
+Progress comparison generated by summarize_experiment_audit.py; results remain
+partial until followup complete and final independent verification/sourcearchive.
+
+09:05UTC additional matched-friction fix:
+NativeGraspIt actualrubber/rubberCOF2.0,kinetic1.9 diverged fromvirtualcontacts
+andPhysX.8. Newbinarygraspit-friction-build acceptsGRASPIT_CONTACT_FRICTION
+viaisolated temporaryQSettings, no user/globalsettingschanged. ActualgetCOF/KCOF
+assertprinted0.8/0.8incheck. CLIgenerate_graspit_psyonic --friction.8 recordsit.
+CPUgenerationPID487389, generate_matched_friction_graspit.py createsseparate
+quality64-mu08toolsandgeneral-quality128-mu08 teacher (same64/128starts,1000steps).
+Priorupstreamdefaultquality64 preservedasdiagnostic, notmatchedfrictionFCproof.
+Follow-upsupervisorresumedaftercleanstop; transientlockracepreservedlogs and
+resolvedbywaitingoldsupervisorfullyexit. Nowwilldooldquality64physics/robustness,
+thenmatchedµ.8quality64physics/robustnessandmatchedµ.8generalteacheronly.
+Newlabels usev5, notoldv4symlink. Addedposturefitdataset-onlyaudit BEFOREtrain;
+actual8train/2validationminimumappliesafterfitrejectiontoo. Emptydatasetreports
+nowallowedonlyin--dataset-only, noemptytraining. No newDROtrainingstarted yet.
+
+09:10UTC bounded IK audit found another execution limitation:
+28 originally rejectedairgrasps (armcollision/IKfailure), tried12additional
+fixedshoulder/elbow/wristbranches usingrejectedtrialfirstrecordedobjectpose.
+3 additionalcollisionfree solutions found (GDXhammertrial0,GraspItclamp5,
+scissors1). Notallrejectionsarehandinfeasibility. Patcheddexgraspnet_planning
+adds12fixedfallbackseeds AFTERsamefirst3attempts, optenvGRASP_IK_EXTRA_SEEDS=0
+restoresoldbudget. Evaluatorwritesactualseedbudgetintask-spec. Thisfixaffects
+futurephysicsworkers, notretained-state robustness(whichdoesnotsolveIK).
+Newmatchedfrictionqualityphysics/generalteacheruseextendedIK. Existingmaterial-
+onlyandDGNpad64resultsremainold3seedexecutiondiagnostics, notsilentlyoverwritten.
+NeedFINAL rerun all4generator32toolpipelineswith12fallbackseedsandmatchedfixed
+material, plus DGNpad64 andqualitymu08-6000 extendedIK; robustness onnewstates.
+HighbudgetCPUgenerationPID490500,64starts×6000steps tools,µ.8,2CPUworkers;
+existingmatchedµ.8teacherPID487389 retains4workers. CombinedCPUs+PhysXfit8cores.
+
+09:16UTC teacher proposal policy declared BEFORE ANY newteacherphysics:
+Keepmatchedµ.8toolbenchmarkpositive-epsgateunchanged. ForNON-TOOLTEACHERonly,
+useallLEGALplanneroutputs(rawsynthesis_validandqualitycomputationsuccess), not
+onlypositiveeps. Epsilonremainsrecorded; itisNOTalabel. PhysXretention+ALLSIX
+freshgravityconditions+measuredposturefitremainMANDATORYandunchanged. Thislets
+physicalvalidation, notanapproximateanalyticalquality, determinethetrainingdata.
+Newproposaldirgeneral-legal128-mu08, preparationPID497679;source128-startmatched
+µ.8generationunchanged. Generationteacher-v6symlinkandphysics-v6filteroutputs.
+Follow-upsupervisorcleanlyrestartedtoapplyfutureteacherpath; completedreports
+skipped. No newteacherphysics/labels/traininghadstartedwhenpolicydeclared.
+FinalGPUqueuePID494939waitsfollowupcompletion, thenall4generator32baseline
+rerunswithextendedIK, correctedDGN64 and matchedGraspIt64x6000, all18loads.
+Separatefullrange/firmcontrollerablationall5tools, sameeffort1Nm, modelFKverified;
+CPUgenerationPID497038waitedgeneralCPUsfinished, then4workers. Primarylegacy
+limits/gainsremainseparate. FinalfinishstagewritesRESULTS,comparison,verification,
+sourcearchive,Qhullcompatpatch,andcompletion.json. Rootmustcheckfinalcompletion.
+
+09:42UTC allCPUtoolgenerationscomplete: matchedµ.8legacy64x6000 positiveeps
+hammer3,screwdriver0,drill1,clamp3,scissors1; fullmanufacturer64x6000
+hammer2,screwdriver1,drill1,clamp3,scissors2. Physics/loadpendingfinalsuite.
+Teacherphysicalsofar6objects done,8single-orientationretentions,only1all6gravity
+(tomato_soup_can). Data gate unchanged; may skipnewDROtrainingforinsufficientdata.
+Additionalrecordedaudit: independentglobalUR5eFKvsmeasuredwristposespassed,
+maxerrors~tensmicrometres; typicalinitialrelativegraspplacementerror<1mm.
+No evidenceforlargeglobalframe/poseplacementbug. Newauditrecorded-grasp-alignment.
+NativeofficialBarrettmug4startsx6000 computedepsilonwithoutcrashingbut0FC;
+notavalidatednativepositivecontrol. Extended4x50000 reference nowrunning.
+Do NOTclaimnativeauthorperformanceorpositivebaselineunlessactualreferencepasses.
+BLASsinglethreaddefaultaddedpython.shafterIsaacstartupOpenBLASat-forkcrash
+(tracepreserved); torchworkerexplicitthreadsettingsunchanged. Runtimeattempts
+retained, notcountedasgrasp failures. Replaywrapperbash/CLIchecks+HTTP200passed,
+serversstopped,nodesktopbrowseropened. ReadEXPERIMENT_AUDIT_README.txtforcommands.
+
+09:52UTC decisive NATIVE POSITIVE CONTROL:
+Official Barrett/mug AUTO_GRASP_QUALITY_ENERGY,4startsx6000,1FC epsilon.03468.
+Same native guided objective0/4at6000 AND50000. Guidedsourceenergyusesvolume+
+proximitywithoutdirectepsreward; directAUTOuses-(30volume+100epsilon).
+ThereforefinalGraspItneedsnativeepsilon-inclusiveobjective, notguidedonly.
+NewdirectAUTOAbilitytools generation uses32starts x6000 for bothlegacyandfull
+manufacturer ranges,µ.8. SameALL32oldgeneratedCONTACTposes, nophysicsselection.
+Initial64startdirectjobwasstopped BEFORE any completedresult aftertimingfirst
+6000-steprestart~>30s; preservedpartialauto64dir asinterrupteddiagnostic; use
+newauto32dirs forbounded equal32-per-tool primarybudget. CPU4workers,PIDseeps.
+Finalsuiteconfigs,robustnessworker,firm/fullablationpathsnowauto32,notguided64.
+Allguided64generation/physicsdiagnosticsremainintact. Sourceiter/rankingnotaltered.
+Currentfollowupteacherusespriorguidedproposals, insufficientsofar1stablelabel;
+newDROnotyettrained. NeedconsidernewdirectqualityteacheronlyifAbilitydirect
+optimizerhaspromisingpositiveyield; otherwisehonestlyreportadaptationdatafailed.
+NativecontrolnowpassedforGraspItbuild, notproofPSYONICphysicalrobustness.
+
+10:00UTC current exact pipeline (supersedesearlier6000only/direct32notes):
+- DirectnativeAutoGraspAbility6000steprestarts took~2.5CPUminutes each. To bound
+  computeandavoidexterntimeoutbeingmisreadasgraspfailure, addedC++nativebatch
+  GRASPIT_CPU_SECONDS cap: samereleasedSimAnn, stopaftereachiterationwhenclock()
+  reaches60CPUseconds OR6000steps; alwaysexportbestcompletedsearchstate.
+  Recordsactualsteps,requested_steps,search_cpu_seconds,cpu_budget_seconds.
+  Newseparatebinarygraspit-budget-build (Release), oldbinariesuntouched.
+- generatorCLI --cpu-seconds60 propagatescapandrecordsactualper-restartsteps.
+  Current CPUgenerationPID513652,6workers; newoutput
+  graspit-auto32-mu08-60cpu andgraspit-auto-fullrange32-mu08-60cpu.
+  SameALL32oldgeneratedCONTACTposes, exactfixedseeds; µ.8; positiveepsgate.
+  Priorauto64/auto32unbounded6000dirsareINTERRUPTED DIAGNOSTICS, notfinal.
+  CPUcapwaschosenfromtiming, notsuccessscores. Firstcompletednewruns~1800-2200
+  actualsteps, allrecorded. NativeofficialBarrett/mug4startsxmax6000+60CPUcap
+  PASSEDpositiveforceclosure too (graspit-native-mug-auto-60cpu/report.json).
+- Configstages,finalrobustness,evaluate_full_range_audit,viewcommands nowpoint
+  toauto32-60cpu outputs. Original4generators32-per-tool matchedrerunsstilluse
+  oldgeneratedposesandextendedIK; nativeactor160trialsalreadymaterialcorrected.
+- Follow-upPID497886COMPLETE09:51. 1536non-toollegalguidedproposals,1all6gravity
+  retainedlabel(tomato_soup_can/train),0validation,0posturefitrejections.
+  NewDROtrainingSKIPPEDperfixed>=8train/>=2val gate; decisionreportwritten.
+  Existing19-labelDROpilotweightsneveroverwritten. ThisisNOTafullDROreplication.
+- ActivefinalGPUqueuePID494939, index8final-DGN (nearcomplete10:00), thenGDX,
+  CONTACTGraspIt,DROpilot,pad64DGN,directAUTO32@60CPUGraspIt. All18robustness.
+  Then SAMEdirectAUTO32poses/legacyranges withfirmgains (isolatedcontroller
+  ablation), thenmanufacturer-rangeAUTO32+firmgains, bothsame1Nmcapandall18.
+  Finalfinish_experiment_audit validatesrawphysics/loadtraces,297preservedfiles,
+  CPUstepbudgets, summariesandplots, sourcearchive+GraspItpatch+models+labels,
+  thencompletion.json. ROOT MUST inspect finalcompletion/results; don'tclaimdone
+  whilequeued. NewDROdirectqualitygeneraldataNOTgenerated; couldbefuturework
+  ifdirecttoolyieldpromising, butcurrentnewtrainingdatafailedadmissionhonestly.
+- 10:00native60CPUreferencePASSED. EarlierGUIDEDnative4x6000 and4x50000failed
+  forceclosure, althoughqualitycallno-longercrashes. DirectAUTOreference1/4
+  at6000 andbounded60CPUprovesobjectivechoiceimportant; notPSYONICsuccessproof.
+
+10:14UTC additional fixed phases:
+- NativeAUTOµ.8@60CPU search muchhighergeometricyield: first16legacyrestarts
+  hammer5FC,screwdriver3,drill2,clamp1,scissors2. NOTphysicalsuccessyet.
+- Sourcegenerationdirect_general_teacher.py queuedCPUafterall10toolgenerations:
+  8fixedEVENLYSPACEDoriginalgeneralv3indicesperobject(0,9,...63),12non-tools,
+  nativeAUTOenergy,max6000steps OR60CPU-s,6workers.96totalproposals,alllegal
+  proposalsphysicallytestedwithoutpositive-epslabelshortcuts. Objects/split
+  same9train/3val,toolsneverused. ThisisaNEWnative-objective-informedpass;
+  prior1536guided-proposals/1stablelabelandtraining-skipdecisionPRESERVED.
+- NewGPUstage run_direct_teacher_adaptation.py AFTERfinalrobustness:
+  waitdirect-general8/statuscomplete, physicalfirmhold+all6gravity+measured
+  posturefit,teacher-generation-v7/teacher-physics-v7. Same8train/2val gate.
+  IFqualified: training-v2(100encoder+200main),32pertoolinference+physicsBOTH
+  legacyandfirmcontrollers (separatelabels),all18loads. ELSEexplicitnewskip.
+  Newteacher/adaptationdecisionfileshave-directsuffix; nooldreportoverwrite.
+- Threepreservedmanualgeometrywraps(geometry4/5/6)convertedrawhammerframe
+  tocenteredbenchmarkframeexactly. Penetrations0/.456/.588mm, allbelow2mm.
+  Generationmanual-hammer-control-generation, methodGeometryControl, NOTan
+  off-the-shelfscoreorlearnedpolicy. PhysXlegacy+firmholdsand18loads queued.
+  Movedthiscontroltoindex11 AFTERactiveindex10finalCONTACTGraspIt, tolearn
+  hammer/controllerfeasibilityearly. Remainingmainstagesshiftindices, samejobs.
+  AddedGeometryControlONLYtoevalworker/ablationcopychoices;oldMETHODSunchanged.
+- Sourcearchivecapturesv6+v7filteredteacherreportsandactualreplaylinktargets.
+  Summarydistinguishesnewmethodqualificationsanddoesn'tpublishpartialbenchmark
+  ratesasfinished. Overallstateonlycompleteafterfinalfirm/fullcontrollerstages;
+  completion.jsonrequiresfinish+verification+archive, notfollowup-onlycompletion.
+  Finalnativepolicyactor remainsmaterial-corrected0/160pickupseparategroup,
+  NOTaninitialized-airholdscore. GDX physicalholdsremainunmatched-mapdiagnostics.
+
+10:16UTC datareuse declaredBEFOREv7physics:
+NewDROfit/traininguseslabelversionsv6,v7, combiningtheONEalreadyvalidatedv6
+non-toollabelwithnewv7labels; bothmustpassidenticalretention/sixgravity/measured
+posturefitgatesandhavefixedsameobjectsplit. Reportskeepv7newcountsandcombined
+fitcounts/proposalbudgetsseparate. No reason todiscardtheonevalidoldexample.
+Still>=8train and>=2valAFTERfit rejection; nofalse/smokeweights or relaxedgate.
+
+
+2026-11-10 completed audit / current user scope
+The audit finished at 12:16 UTC; no training or evaluation is running.
+User clarified: target grasp synthesis and stability, not tabletop pickup.
+Do not launch further pickup evaluations. Runner defaults to static retention;
+new grasp-only summary: artifacts/grasp-focus-v1/RESULTS.txt.
+Completed audit/source archive remains unchanged under experiment-audit-v1.
+Verified: 201 physical cases, 3660 loaded trials, 297 historical files preserved.
+Corrected primary results (32 attempts x 5 tools, rejected attempts included):
+DexGraspNet 5/160 ten-second holds, 1/160 passes all18 loads (clamp).
+GenDexGrasp 18/160 holds, 0/160 all18, zero qualifying contact-map matches.
+GraspIt AUTO epsilon legacy gains:11/160 holds,0/160 all18.
+Same generation, firm gains/same1Nm joint cap:7/160 holds,1/160 all18.
+That hammer survivor grips the HEAD with all five fingers, not a useful handle
+orientation. Another head/handle-junction grasp passes17/18 and fails +X twist
+with21.5deg rotation. Expanded-flexion firm variant:4/160 holds,0/160 all18.
+DRO old small-data pilot:0/160 holds. Revised general-object teacher proposals
+1536+96 yield only1 qualified training label and0 validation labels; admission
+minimum8train/2val not met, so no replacement model trained. Do not describe
+this as a valid reproduction or a native-method failure. DexGrasp-Zero has no
+comparable initialized-grasp load evaluation and is excluded from this ranking.
+Actual fixes included collider material binding, contact-surface placement,
+union collision geometry, native GraspIt Qhull ABI/quality objective/friction,
+IK fallback coverage, and measured-pose DRO labels. Full details remain above
+and in the completed audit. Different controller/search variants are labeled;
+this is an adapted-pipeline comparison, not exact native paper reproduction.
+Current conclusion: some stable simulated grasps exist, but reliable useful
+hammer-handle grasps are not solved. No new tabletop work or training started.
+
+2026-11-12: user authorized all-five follow-up. Read GRASP_COMPARISON_V2.txt.
+New live artifacts/grasp-comparison-v2, common firm controller, no pickup.
+Prior audit remains immutable. No claim of native reproduction/equal compute.
+
+2026-11-12 current continuation: comparison-v2 protocol2.2 uses contact90 and
+100ms wrist-relative pose speeds for final stability; raw instantaneous velocity
+is diagnostic only. Preserve preliminary scoring variants in diagnostic folders.
+Allfive work is scheduled; current status in artifacts/grasp-comparison-v2/status.json.
+GenDex reachable oracle8/8; known head control18/18; native active load code
+checked both fresh-reference18conditions and recorded-reference6conditions,
+diagnostics only. NewDRO1536teachers generated; filtering/training still pending.

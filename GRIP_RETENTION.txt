@@ -1,0 +1,71 @@
+Pickup retention and gated upright curriculum (2026-11-06)
+
+Robot: UR5e + right-large PSYONIC Ability. Camera-independent state policy.
+Current run: artifacts/grip-retention/curriculum-v2 (v1 was a stopped pilot).
+
+Completed handoff comparison, 64 fresh tabletop trials with identical pickup:
+  Successful pickups: 41/64 in both cases.
+  Preserve successful joint targets: 35/41 retained for the full 10 seconds.
+  Existing grip-prior/pose-servo handoff: 0/41 retained for the full 10 seconds.
+This comparison changes the arm and finger handoff together; it does not isolate
+finger opening from wrist corrections. Force alone is not the established cause.
+
+First trained full-tabletop validation (seed1805, 128 fresh trials):
+  89/128 actual pickups; 77/89 passed the 10-second hold (86.5%).
+  The hold gate passed and the supervisor advanced to 15deg training.
+  This is a static-hold result; upright/swing/load success is not established.
+
+Sequence: pickup -> 10-second static hold -> slow small rotation -> 5-second
+verification. Rotation curriculum: 15, 30, 45, 60, 75, then fully upright.
+The upright goal aligns the hammer's local +X head axis to world +Z. Intermediate
+levels cap the rotation toward upright. Target speed is at most 10 degrees/s.
+The goal starts at the actual tool pose and rotates about the measured wrist.
+
+Hold success requires the tool to clear the table by 5mm, no more than 1cm
+translation or 15deg rotation relative to the wrist, no one-second contact gap,
+contact in >=90% of hold frames, and a stable final second. Contacts are filtered
+to the hammer. There is no digit-count objective, weld, attachment, or object
+pose intervention during an episode. Arm targets remain fixed during static
+hold. Successful pickup finger targets become the hand anchor. Learned finger
+target offsets are bounded to +/-0.035rad and slew limited to 0.25rad/s.
+
+The supervised run uses 128 parallel environments. Pickup runs deterministically
+from the preserved original policy in training and evaluation. The new residual
+starts with a zero output head and fresh hidden layers/normalization, and learns
+small post-pickup corrections using PPO at a fixed 3e-5 learning rate. Full
+tabletop rollouts are used for training: restoring recorded grasp states proved
+unreliable in the pilot and is not used by this run. Original checkpoints remain
+preserved. The initial hold validation trains for 100 updates, followed by
+1000-update chunks as needed. Up to six chunks per level are allowed.
+
+Advance only after >=30 actual pickups in a 128-trial tabletop evaluation,
+>=80% of those pickups pass the 10-second hold, and (for rotation levels)
+>=70% of the held tools complete the turn and verification. These are sample
+rates, not guarantees of deployment reliability. Pickup rate is reported
+separately. If a gate remains unmet, stop at that level and preserve results.
+No swing or external-load curriculum is included until upright retention works.
+
+Check progress:
+  ./grip-training-status.sh
+  tail -f artifacts/grip-curriculum-v2.log
+  cat artifacts/grip-retention/curriculum-v2/status.json
+
+Per-stage directories contain checkpoints, evaluation.json, evaluation-replay.npz,
+source copies/hashes, task settings and logs. last-passed-checkpoint.txt points
+to the most recent checkpoint that passed its evaluation gate.
+
+Watch the last passed level in Isaac Sim on the desktop:
+  ./watch-grip-retention.sh
+This opens an evaluation, not a training process. It may compete with training
+for resources; close it after viewing. A failed pickup in a single replay does
+not imply the aggregate policy has zero success.
+
+Resume the supervisor after an interruption with the same arguments:
+  python3 scripts/run_grip_curriculum.py \
+    --checkpoint artifacts/continuous-pose/long-window-v1/full/final.pt \
+    --states artifacts/grip-retention/baseline-preserve/pickup-states.npz \
+    --output artifacts/grip-retention/curriculum-v2 --num-envs 128 \
+    --chunks-per-level 6
+Completed chunks are reused. Partially trained workers resume from atomic saved
+checkpoints. Startup failures are retried up to four times. Only one supervisor
+can own the output directory at a time.

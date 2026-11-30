@@ -1,0 +1,16 @@
+diff --git a/helper/graph_data_builder.py b/helper/graph_data_builder.py
+index ba50574..efa1e87 100644
+--- a/helper/graph_data_builder.py
++++ b/helper/graph_data_builder.py
+@@ -1,4 +1,3 @@
+-import imp
+ import torch.nn as nn
+ import torch
+ import collections # Added this import
+@@ -444,4 +443,4 @@ class GraphDataBuilder:
+         infoB_nodes = torch.stack(infoB_nodes_list, dim=-2) # [num_envs, batch_size, num_nodes, 7]
+         infoC_nodes = torch.stack(infoC_nodes_list, dim=-2) # [num_envs, batch_size, num_nodes, 3]
+ 
+-        return global_feats, nodes, edges, infoB_nodes, infoC_nodes
+\ No newline at end of file
++        return global_feats, nodes, edges, infoB_nodes, infoC_nodes

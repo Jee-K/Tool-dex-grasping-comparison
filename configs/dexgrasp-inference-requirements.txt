@@ -1,0 +1,3 @@
+# uv run --with overlays the locked Lab runtime; no mutation of its .venv.
+torch-geometric==2.7.0
+urdf-parser-py==0.0.4

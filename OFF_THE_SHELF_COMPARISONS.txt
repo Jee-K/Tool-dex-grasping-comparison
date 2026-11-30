@@ -1,0 +1,259 @@
+Robustness reevaluation COMPLETE2026-11-10
+No new training or grasp generation. Tested72 previously retained grasp states
+with18 independent loads each (1296 trials), preserving225 baseline files.
+Original fixed PD targets/preload/limits, same objects/UR5e/right-large Ability.
+                      Prior holds   Down-g control   All6gravity   All18loads
+DexGraspNet                 8              8              2             0
+GenDexGrasp corrected      17             17              0             0
+GraspIt                    47             43              1             0
+All6pull survivors:GraspIt1 only. All6twist survivors:1 per above method.
+No hammer or drill grasp passed all6gravity directions. Orientation-stable
+survivors were DexGraspNet screwdriver/clamp and GraspIt screwdriver.
+DRO had no retained grasps; native policy had no successful pickups, so neither
+had eligible grasps for this follow-up (robustness unmeasured, not tested0/0).
+All-selected robust qualification remains0/160 per generator; actual tabletop
+pickup stays0/160 for all5 methods. Physical/map-fit distinctions unchanged.
+Six tool-gravity directions, six5N pulls, six0.1Nm twists. Fresh retained end
+state per condition;2s settle+1s ramp+10s peak. <=1cm/15deg relative slip,
+contact>=90%, table clearance and stable final second. Robot remains still;
+gravity test changes TOOL loading direction, not physical UR5e wrist rotation.
+Failures latch; loads removed afterward. Failure can mean bounded slip or
+rotation rather than complete release. Some fail during ramp before full load.
+Controls68/72 retained;4 GraspIt grasps failed the repeat/control test. Condition
+clones also report settle failures explicitly. No full-screen survivor.
+Audit passed:20 method/tool cases,13 actual calibrated physics batches,
+1296 trials, finite replays, actual peak commands verified for passes, removal
+of loads after failure checked; all225 preserved baseline hashes unchanged.
+Results: artifacts/robustness-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,condition-survival.png,candidate-results.json,final-verification.json.
+Protocol/limits/interpretation: ROBUSTNESS.txt. Source archive is separate from
+artifacts/comparison-v1. This finite screen is not proof of arbitrary force
+closure/tool-use readiness, and does not establish native authors' performance.
+Manual replay:
+  ./view-grasp-robustness.sh --method GraspIt --object hammer --condition gravity_pz
+  http://127.0.0.1:8089
+No viewer or training/evaluation remains running. Temporary headless viewer
+was checked and stopped; no desktop browser opened.
+
+HISTORICAL SINGLE-ORIENTATION COMPARISON FOLLOWS:
+
+Completed five-method comparison2026-11-08
+UR5e + right-large PSYONIC; hammer,screwdriver,drill,large clamp,scissors.
+32 outputs/episodes per tool; all rejections count.
+                     Initialized air holds    Actual table pickups
+DexGraspNet                     8/160                  0/160
+GenDexGrasp corrected v2        17/160                  0/160
+D(R,O) Ability small-data pilot  0/160                  0/160
+GraspIt!                       47/160                  0/160
+DexGrasp-Zero native transfer   separate group         0/160
+Air holds start already grasped; they are not acquisitions or loaded tool use.
+GraspIt held47, including36 with palm contact>=80% of hold. Contact spread is
+not proof of force closure/load resistance. Table clearance remains a major
+pickup bottleneck (153/160 GraspIt candidates intersect the resting table).
+GenDex physical holds are distinct from requested contact-map matches: strict
+feasible matched holds0/160. Historical reversed-initialization v1 is excluded.
+DRO:100 encoder-pretrain +200 main epochs,19 non-tool training grasps from6
+objects,28 held-out grasps from3 objects. No tool labels;0skipped updates.
+Best epoch189, held-out prior distance MAE.0180869m (baseline.680347m).
+Constrained reconstructed tools fail mostly penetration (135/160); retained
+training data are far below published dataset scale. Do not generalize the
+pilot score to full DRO capability. All5 generations used the audited best.pt.
+Native policy: frozen released Ability (seen-hand) actor, all160 initialized;
+UR5e/coupling/PhysX transfer with documented control/initialization differences.
+A defective measured-target IK diagnostic was preserved and excluded; final
+commanded-joint IK passed live actuator checks before full native evaluation.
+All45 method/tool/protocol cases audited;96 old baseline file hashes unchanged.
+Suite and training/evaluation processes have completed; no viewer is running.
+Results: artifacts/comparison-v1/RESULTS.txt,comparison.json,comparison.csv,
+comparison.png,comparison.pdf,dro-training.png,protocol-audit.json,
+adaptation-audit.json,contact-patterns.json and source-archive/manifest.json.
+Guide: GRASP_COMPARISON.txt. Replay (manual):
+  ./view-grasp-comparison.sh --method GraspIt --object hammer
+  http://127.0.0.1:8088
+All five methods and rejected trials can be selected. Viewer uses recorded
+physics, not animation from optimized poses. Cameras do not affect the methods.
+
+HISTORICAL BASELINE AND ADAPTATION RECORDS FOLLOW:
+
+CORRECTION discovered during the five-method setup (2026-11-08):
+Manufacturer FSR sites/palm surface face +Y in the Ability hand frame. The
+GenDexGrasp v1 adapter initialized approach along -Y. Preserve its raw results
+as historical adapter diagnostics, but do NOT use v1 as the final GenDexGrasp
+comparison. A corrected +Y generation-v2 / benchmark-v2 is required. GraspIt
+initialization/contact directions are corrected in final generation-v3.
+DexGraspNet uses general/randomized starts and has no such pad-direction flag;
+its original baseline remains preserved. This correction does not assert that
+all GenDex failures were caused by initialization; evaluate the corrected run.
+
+Off-the-shelf grasp synthesis comparisons: persistent experiment record
+
+User intent: compare released methods on the SAME UR5e + right-large PSYONIC
+environment and construction/workshop objects. Preserve raw baselines and
+report failures, including infeasible hand configurations/contact-map matches.
+Do not quietly replace released methods with our previous PPO grasp policies.
+
+Shared benchmark: artifacts/dexgraspnet/assets/manifest.json.
+Five original-scale rigid meshes: hammer, long screwdriver, power drill, large
+clamp, scissors. Assumed masses respectively0.2/0.1/0.8/0.2/0.1kg; friction0.8.
+Same manufacturer hand collision geometry, six controls, shared operational limits and
+PIP command coupling. The shared conservative flexion cap is1.4rad for
+all five flexors (XML maxima: finger MCP1.74, thumb MCP1.91); CMC[-2.09,0].
+This is an operational subset of hardware limits, used by both methods. Same UR5e, table, PhysX settings,32 candidates/tool and
+seed81 physics resets (XY +/-1.5cm, yaw +/-15deg, then settle).
+
+Two protocols must stay distinct:
+  Airborne final-grasp diagnostic: initialize robot/object already in the
+  calculated grasp15cm above the resting position; gravity ON throughout.
+  Apply uniform closing preload up to0.12rad to five flexion controls, within
+  limits, then hold those PD targets.2s settling +10s retention. No adaptive
+  regrasp controller, no attachment, no temporary gravity disable.
+  Tabletop pickup: collision-checked transit/approach/closure,12cm lift,10s hold.
+  Geometry/IK/path failures count in all-selected denominators; distinguish
+  planned/executed counts and conditional physical success rates.
+
+1. DexGraspNet (completed2026-11-08)
+Official tabletop cal_energy and Annealing source unchanged, table branch
+2880336dd8a6d096bef7157b06d24746d53fa36d. Custom PSYONIC geometry/FK adapter,
+Warp/PyTorch signed-distance backend, initialization and UR5e execution.
+No neural training or previous PPO used.32 starts/tool,6000 optimization steps,
+2000 surface samples. Lowest-energy iterate retained per start.
+
+Object       Air hold/32   Air executed/32   Pickup hold/32   Pickup executed/32
+hammer       3             17                0                1
+screwdriver  3             17                0                1
+drill        0              0                0                0
+clamp        1              6                0                0
+scissors     1             15                0                2
+
+All8 retained airborne candidates put part of the hand roughly9-20mm below the
+nominal table surface if the tool were flat on it. No candidate met all strict
+geometric proxy thresholds at these defaults. Physical retention is an
+independent test. One stable hammer grasp used thumb + all four fingers, with
+no palm contact (static trial14/generated grasp10); functional power grasp or
+successful acquisition was NOT established. Drill had no executable final
+candidate, so no accepted drill grasp was dynamically tested.
+
+Immutable references:
+  artifacts/dexgraspnet/benchmark-v1/RESULTS.txt
+  artifacts/dexgraspnet/benchmark-v1/summary.json
+  artifacts/dexgraspnet/benchmark-v1/failure-analysis.json
+  artifacts/dexgraspnet/benchmark-v1/pickup-execution-audit.json
+  artifacts/dexgraspnet/generation-v2/
+  artifacts/dexgraspnet/source-archive/
+  DEXGRASPNET.txt (setup/reproduction)
+Recorded viewer port8086 was stopped at the user's request. Do not reopen it
+unless needed for a later requested demonstration.
+
+2. GenDexGrasp (completed2026-11-08)
+Official release commit29fe7efc558b8cc3ce2d8e67c9c22b014adc21c7; frozen
+SqrtFullRobots CMap-CVAE weights, strict architecture loading and unchanged
+sharp_lift preprocessing. No neural training/PPO. Ability is not a training
+hand; hammer and YCB power-drill training-family overlap exists, exact mesh
+identity unverified. Same original-scale assets and physical protocols above.
+
+Custom six-control PSYONIC FK/contact surface adapter, hard shared operational
+limits, coupled PIPs and collision-aware particle selection. Released aligned
+contact/penetration loss and all15 gradients verified numerically.32 maps/tool,
+32 independent particles/map,100 Adam steps at0.005, yielding32 selected
+outputs/tool from1024 raw starts. Failed maps/candidates remain visible.
+DexGraspNet used32 starts/tool at6000 updates and a soft table penalty; GenDex
+has no table term. Compare adapted pipelines, not an isolated prior ablation.
+
+Object       Air hold/32   Air executed/32   Pickup hold/32   Pickup executed/32
+hammer       1             10                0                2
+screwdriver  0             12                0                2
+drill        0             14                0                8
+clamp        1              3                0                1
+scissors     0              0                0                0
+
+Totals:2/160 air holds vs DexGraspNet8/160; both0/160 actual table pickups.
+The retained hammer/clamp configurations need about48/68mm of below-table
+hand clearance for a flat tool. Hammer trial4/map5 contacts thumb/index/pinky/
+palm; clamp trial7/map3 contacts index/pinky/palm. These are retained in-hand
+references, not demonstrated acquisition, full power grips or functional use.
+
+Fit diagnostic: MAE<=.10,F1>=.5,nonempty target>.5 (our declared threshold,
+NOT an official success criterion).0/160 selected feasible matches;0/160 maps
+with any feasible strict match among32 particles. Threshold sensitivity saved.
+Even the two physical successes have F1=0; do not claim their learned target
+maps were matched.28 empty-contact maps (4hammer,16screwdriver,7drill,1clamp);
+all32 scissors maps saturate to1 and all32 selected scissors violate sampled
+penetration checks. Failed100-step fits do not prove mathematical impossibility.
+None of160 selected motor poses reached the conservative1.4rad flexion cap.
+
+A separate32-particle hammer map0 diagnostic compared100 vs300 steps along
+its own trajectory: best-energy MAE0.2445->0.2432, strict matches0->0.
+Not the primary batch trajectory; no extra physics trials; not evidence that
+longer optimization never helps. Primary result artifacts were not replaced.
+
+Audits: all10 protocol/success records passed; shared task/asset/robot/control/
+physics fields and core source hashes matched. All48 preserved DexGraspNet
+result artifact hashes are unchanged. No training or benchmark remains running.
+
+References:
+  artifacts/gendexgrasp/benchmark-v1/RESULTS.txt
+  artifacts/gendexgrasp/benchmark-v1/comparison.json (and comparison.csv)
+  artifacts/gendexgrasp/benchmark-v1/failure-analysis.json
+  artifacts/gendexgrasp/benchmark-v1/protocol-audit.json
+  artifacts/gendexgrasp/maps-v1/contact-map-gallery.png
+  artifacts/gendexgrasp/benchmark-v1/contact-fit-gallery.png
+  artifacts/gendexgrasp/budget-diagnostic/report.json
+  artifacts/gendexgrasp/source-archive/
+  GENDEXGRASP.txt (setup/reproduction/adaptation limitations)
+Viewer command: ./view-gendexgrasp.sh, then http://127.0.0.1:8087.
+Temporary headless viewer test passed and was stopped; no desktop browser
+was opened. The old DexGraspNet viewer remains stopped as requested.
+
+
+2026-11-10 completed audit / current user scope
+The audit finished at 12:16 UTC; no training or evaluation is running.
+User clarified: target grasp synthesis and stability, not tabletop pickup.
+Do not launch further pickup evaluations. Runner defaults to static retention;
+new grasp-only summary: artifacts/grasp-focus-v1/RESULTS.txt.
+Completed audit/source archive remains unchanged under experiment-audit-v1.
+Verified: 201 physical cases, 3660 loaded trials, 297 historical files preserved.
+Corrected primary results (32 attempts x 5 tools, rejected attempts included):
+DexGraspNet 5/160 ten-second holds, 1/160 passes all18 loads (clamp).
+GenDexGrasp 18/160 holds, 0/160 all18, zero qualifying contact-map matches.
+GraspIt AUTO epsilon legacy gains:11/160 holds,0/160 all18.
+Same generation, firm gains/same1Nm joint cap:7/160 holds,1/160 all18.
+That hammer survivor grips the HEAD with all five fingers, not a useful handle
+orientation. Another head/handle-junction grasp passes17/18 and fails +X twist
+with21.5deg rotation. Expanded-flexion firm variant:4/160 holds,0/160 all18.
+DRO old small-data pilot:0/160 holds. Revised general-object teacher proposals
+1536+96 yield only1 qualified training label and0 validation labels; admission
+minimum8train/2val not met, so no replacement model trained. Do not describe
+this as a valid reproduction or a native-method failure. DexGrasp-Zero has no
+comparable initialized-grasp load evaluation and is excluded from this ranking.
+Actual fixes included collider material binding, contact-surface placement,
+union collision geometry, native GraspIt Qhull ABI/quality objective/friction,
+IK fallback coverage, and measured-pose DRO labels. Full details remain above
+and in the completed audit. Different controller/search variants are labeled;
+this is an adapted-pipeline comparison, not exact native paper reproduction.
+Current conclusion: some stable simulated grasps exist, but reliable useful
+hammer-handle grasps are not solved. No new tabletop work or training started.
+
+2026-11-12: user authorized all-five follow-up. Read GRASP_COMPARISON_V2.txt.
+New live artifacts/grasp-comparison-v2, common firm controller, no pickup.
+Prior audit remains immutable. No claim of native reproduction/equal compute.
+
+2026-11-12 current continuation: comparison-v2 protocol2.2 uses contact90 and
+100ms wrist-relative pose speeds for final stability; raw instantaneous velocity
+is diagnostic only. Preserve preliminary scoring variants in diagnostic folders.
+Allfive work is scheduled; current status in artifacts/grasp-comparison-v2/status.json.
+GenDex reachable oracle8/8; known head control18/18; native active load code
+checked both fresh-reference18conditions and recorded-reference6conditions,
+diagnostics only. NewDRO1536teachers generated; filtering/training still pending.
+
+2026-11-29 | Native robot baseline on the five v3 tools
+Outputs are in artifacts/native-tool-baselines-v1. Enumerate only the official
+rows in comparison.csv (32 original attempts per tool, evaluation seed 81).
+Read PROTOCOL.txt for the physics, restoration and embodiment differences.
+Holds/all-18 from 160 each: DexFuncGrasp 108/45, DexGraspNet 62/13,
+GenDexGrasp 13/0, D(R,O) 63/2, SimToolReal 1/0. GraspIt native Barrett
+dynamics failed the reference-control check. Its partial runs are diagnostic.
+Native DexGrasp-Zero selects the released right Ability Hand with an active
+floating wrist and requires a RaiSim license. UniDex was removed from this
+series at the user's request. Five of seven methods have verified results.
+No training was performed for this series.
+The earlier UR5e/Ability comparison is separate.

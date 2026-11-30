@@ -1,0 +1,184 @@
+[project]
+name = "dexterous-tooling"
+goal = "Generalist tool-use policy for the right PSYONIC Ability Hand"
+
+[robot]
+manufacturer = "PSYONIC"
+model = "Ability Hand"
+side = "right"
+size = "large"
+size_confirmation = "provisional: user accepted the default right-large simulation model"
+initial_mount = "fixed_wrist"
+future_arm = "UR5e"
+active_mount = "UR5e"
+
+[simulation]
+isaaclab_release = "v3.0.0"
+isaacsim_version = "6.2.0.0"
+newton_version = "1.6.1"
+physics_backend = "newton_mjwarp"
+native_control_scene_backend = "physx"
+device = "cuda:0"
+
+[development]
+first_task = "grasp_and_hold_tool_handle"
+hand_controller_validated = false
+tool_use_task_implemented = false
+# This file records project choices; it is not a registered Isaac Lab task config.
+
+[evaluation]
+mode = "native UR5e/PSYONIC validation and grasp-lift PPO baseline"
+new_training_authorized = true
+fine_tuning_authorized = true # User authorized transfer of our own grasp policy to the tabletop task.
+primary_policy = "Native UR5e/Ability PPO, newly trained grasp-lift baseline"
+previous_reference_policy = "SimToolReal (KUKA iiwa14 + left SHARPA, evaluated separately)"
+unidex_status = "deferred by user; do not request Hugging Face access"
+psyonic_ur5e_policy_validated = false
+tool_inspection_scene_ready = true
+native_motor_interface_ready = true
+native_rgb_depth_force_observations_ready = true
+native_validation_report = "artifacts/robot-interface/validation.json"
+learned_checkpoint_loaded = true
+native_learned_inference_tested = true
+learned_grasp_success_validated = false
+policy_run_mode = "600-step bounded inference, then hold final pose"
+native_self_collision_enabled = true
+learned_integration_report = "artifacts/dexgrasp-zero/native-rollout.json"
+learned_camera_input = false
+learned_pregrasp_initializer = "upstream Ability hand convention plus collision-checked UR5e IK"
+independent_collision_filter_validated = true
+applied_target_feedback = true
+scripted_lift_stage_implemented = true
+lift_retention_demonstrated = false
+latest_validation_report = "artifacts/dexgrasp-zero/next-step-validation.json"
+report = "artifacts/policy-evaluation-report.json"
+
+[simtoolreal_hand_retargeting]
+runtime = "vendor/simtoolreal/.venv_isaacsim"
+physics_backend = "physx"
+isaacsim_version = "5.1"
+arm_kinematics_preserved = true
+hand = "PSYONIC Ability right-large"
+hand_motor_count = 6
+source_hand_joint_count = 22
+adapter = "normalized fingertip geometry fitting, left-to-right reflection"
+coupling = "software follower PD targets, not a physical four-bar linkage"
+policy_weights_changed = false
+camera_input = false
+grasp_success_validated = false
+tested_steps_per_case = 600
+goals_reached_per_case = 0
+total_goals = 37
+results = "artifacts/simtoolreal-psyonic/comparison.json"
+
+[native_training]
+authorized_scope = "Step 1 physical grasp validation and step 2 single-hammer grasp/lift PPO"
+robot = "UR5e + right-large PSYONIC Ability"
+runtime = "vendor/IsaacLab/.venv"
+physics_backend = "physx"
+algorithm = "RSL-RL PPO"
+action_count = 12
+camera_input = false
+gravity_enabled = true
+scripted_lift_during_training = false
+tool_attachment = false
+hand_linkage = "bounded software follower targets, not hardware-calibrated"
+curriculum = "accessible handle on two support fixtures, near-grasp initialization"
+validation_report = "artifacts/native-grasp/validation/validation.json"
+training_output = "artifacts/native-grasp/ppo-randomized"
+randomized_launcher = "train-randomized-hammer.sh"
+parallel_environments = 128
+hammer_xy_jitter_m = 0.01
+goal_xy_jitter_m = 0.015
+goal_height_range_m = [0.09, 0.12]
+randomized_stability_report = "artifacts/native-grasp/randomized-check/random-action-check.json"
+
+
+[tabletop_training]
+scene = "continuous physical tabletop with four legs, no support fixtures"
+robot = "UR5e + right-large PSYONIC"
+physics_backend = "physx"
+table_size_m = [0.70, 0.85, 0.04]
+table_top_m = 0.40
+hammer_xy_bounds_m = [0.40, 0.65, -0.18, 0.12]
+hammer_yaw_range_deg = 180.0
+fixed_reset_wrist_m = [0.53, -0.03, 0.70]
+goal_xy_jitter_m = 0.03
+goal_height_range_m = [0.10, 0.14]
+episode_length_s = 15
+parallel_environments = 128
+training_iterations = 0 # Selected actor uses imitation, not PPO updates.
+behavior_cloning_steps = 8000
+successful_demonstrations = 190
+actor_initialization = "successful physical tabletop demonstrations"
+fresh_critic_and_optimizer = true
+old_policy_tabletop_success_rate = 0.0
+old_policy_tabletop_evaluation_episodes = 256
+pickup_success_validated = true
+launcher = "evaluate-tabletop-best.sh"
+training_output = "artifacts/tabletop-grasp/v5-reference-prior"
+selected_checkpoint = "artifacts/tabletop-grasp/v5-reference-prior/final.pt"
+policy_architecture = "neural reset/goal/time motion prior + generic Cartesian feedback IK"
+held_out_seeds = [123, 456]
+held_out_successes = 273
+held_out_episodes = 512
+held_out_success_rate = 0.533203125
+residual_ppo_iterations_tested = 200
+comparison_report = "artifacts/tabletop-grasp/improvement-report.json"
+validation = "artifacts/tabletop-grasp/validation/table-scene-validation.json"
+
+[secure_regrasp]
+status = "overnight complete: 108/256 minimum-wrap tabletop successes; stable task use now prioritized over finger count"
+launcher = "train-secure-overnight.sh"
+resume_checkpoint = "artifacts/secure-grasp/ppo-reactive-latch-2/model_250.pt"
+curriculum_states = "artifacts/secure-grasp/curriculum-mixed-v1.npz"
+physical_pickup_states = 64
+geometry_initialized_validated_wrap_states = 18
+observation_dim = 56
+additional_overnight_iterations = 10000
+parallel_environments = 128
+contact_reflex_servo = true
+reward_version = "secure-wrap-plus-all-four-v2"
+four_finger_physical_capability_candidates = 96
+four_finger_physical_capability_successes = 7
+full_chain_evaluation_seeds = [805, 906]
+output = "artifacts/secure-grasp/overnight-v1"
+
+[continuous_pose_reaching]
+status = "first extensive run complete: 0/256 full sequences; long-window fine-tuning now active"
+launcher = "train-continuous-extensive.sh"
+supervisor_status = "artifacts/continuous-pose/extensive-v1/supervisor-status.json"
+initial_checkpoint = "artifacts/continuous-pose/ppo-v3/model_199.pt"
+parallel_environments = 128
+curriculum_updates = [2000, 2000, 8000]
+reorientation_degrees = [30, 60, 90]
+swing_degrees = [10, 20, 25]
+finger_count_objective = false
+grasp_latch = false
+overhand_start = true
+palm_normal_world = [0.5, 0.0, -0.8660254]
+policy = "goal-conditioned residual with frozen pickup/grip priors and generic 6D robot pose servo"
+reward_version = "pose-progress-load-retention-v1"
+final_evaluation_seeds = [805, 906]
+output = "artifacts/continuous-pose/extensive-v1"
+actual_workpiece_impacts_tested = false
+
+[long_window_finetuning]
+status = "active continuation from saved policy"
+launcher = "finetune-long-hammer.sh"
+initial_checkpoint = "artifacts/continuous-pose/extensive-v1/full/final.pt"
+output = "artifacts/continuous-pose/long-window-v1"
+additional_updates = 10000
+parallel_environments = 128
+pickup_seconds = 45
+upright_seconds = 60
+swing_seconds = 90
+hold_seconds = 30
+load_seconds = 20
+episode_seconds = 240
+contact_grace_seconds = 1
+pretrained_pickup_motion_seconds = 15
+physical_recovery_enabled = true
+recovery_teleports_object_or_robot = false
+reuse_policy = true
+fresh_critic_and_optimizer = true
